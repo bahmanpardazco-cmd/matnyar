@@ -36,6 +36,9 @@ fun joinTokens(tokens: List<String>, times: List<Float>): List<Word> {
 
 private const val TOKEN_SECONDS = 0.08f // the model's time step
 
+// The model reports words a little late, which gave the last word of a turn to the next speaker.
+private const val TOKEN_DELAY = 0.3f
+
 /** Runs the bundled Shenava model on the phone. */
 class OfflineEngine(assets: AssetManager) : TimedEngine {
     override val maxSeconds = 20
@@ -57,7 +60,7 @@ class OfflineEngine(assets: AssetManager) : TimedEngine {
 
     override fun transcribeWords(samples: ShortArray): List<Word> {
         val result = recognize(samples)
-        return joinTokens(result.tokens.toList(), result.timestamps.toList())
+        return joinTokens(result.tokens.toList(), result.timestamps.map { it - TOKEN_DELAY })
     }
 
     private fun recognize(samples: ShortArray): OfflineRecognizerResult {
