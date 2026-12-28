@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">متن‌یار</string>
+    <string name="app_name">اپ صورت جلسه</string>
     <string name="mode_offline">آفلاین</string>
     <string name="mode_online">آنلاین (Groq)</string>
     <string name="mode_google">گوگل</string>
