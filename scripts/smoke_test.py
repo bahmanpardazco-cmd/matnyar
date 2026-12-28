@@ -34,7 +34,7 @@ for wanted in (2, -1):
         segmentation=sherpa_onnx.OfflineSpeakerSegmentationModelConfig(
             pyannote=sherpa_onnx.OfflineSpeakerSegmentationPyannoteModelConfig(model=f"{s}/segmentation.onnx")),
         embedding=sherpa_onnx.SpeakerEmbeddingExtractorConfig(model=f"{s}/embedding.onnx"),
-        clustering=sherpa_onnx.FastClusteringConfig(num_clusters=wanted, threshold=0.5)))
+        clustering=sherpa_onnx.FastClusteringConfig(num_clusters=wanted, threshold=0.8)))
     turns = sd.process(pcm).sort_by_start_time()
     found = len({t.speaker for t in turns})
     print(f"speakers wanted={wanted} found={found}:", [(round(t.start, 1), round(t.end, 1), t.speaker) for t in turns])

@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.speech.SpeechRecognizer
 import android.text.InputType
 import android.view.View
@@ -41,7 +42,8 @@ class MainActivity : Activity() {
     private val corrections by lazy { CorrectionStore(this) }
     private val settings by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
     private var offlineEngine: OfflineEngine? = null // only touched on the worker thread
-    private var waitingForPermission: Uri? = null
+    private var recording: Uri? = null
+    private var waitingForPermission = false
     private var running = false
     @Volatile private var cancelled = false
 
@@ -49,6 +51,9 @@ class MainActivity : Activity() {
     private val split by lazy { findViewById<CheckBox>(R.id.split) }
     private val count by lazy { findViewById<Spinner>(R.id.count) }
     private val pick by lazy { findViewById<Button>(R.id.pick) }
+    private val begin by lazy { findViewById<Button>(R.id.begin) }
+    private val player by lazy { Player(this) }
+    private val minutes by lazy { findViewById<EditText>(R.id.minutes) }
     private val bar by lazy { findViewById<ProgressBar>(R.id.bar) }
     private val status by lazy { findViewById<TextView>(R.id.status) }
     private val result by lazy { findViewById<EditText>(R.id.result) }
@@ -75,18 +80,31 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.names).setOnClickListener { nameSpeakers() }
         findViewById<View>(R.id.saved).setOnClickListener { showSavedCorrections() }
         findViewById<View>(R.id.key).setOnClickListener { askForKey() }
-        pick.setOnClickListener { if (running) cancelled = true else pickFile() }
-        findViewById<View>(R.id.copy).setOnClickListener {
-            getSystemService(ClipboardManager::class.java)
-                .setPrimaryClip(ClipData.newPlainText("text", result.text.toString()))
-            Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
-        }
-        findViewById<View>(R.id.share).setOnClickListener {
-            val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                .putExtra(Intent.EXTRA_TEXT, result.text.toString())
-            startActivity(Intent.createChooser(send, null))
-        }
+        pick.setOnClickListener { pickFile() }
+        begin.setOnClickListener { if (running) cancelled = true else start() }
+        findViewById<View>(R.id.makeMinutes).setOnClickListener { confirmMinutes() }
+        findViewById<View>(R.id.copy).setOnClickListener { copy(result) }
+        findViewById<View>(R.id.share).setOnClickListener { share(result) }
+        findViewById<View>(R.id.copyMinutes).setOnClickListener { copy(minutes) }
+        findViewById<View>(R.id.shareMinutes).setOnClickListener { share(minutes) }
         if (state == null) openShared(intent)
+    }
+
+    private fun copy(from: TextView) {
+        getSystemService(ClipboardManager::class.java)
+            .setPrimaryClip(ClipData.newPlainText("text", from.text.toString()))
+        Toast.makeText(this, R.string.copied, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun share(from: TextView) {
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, from.text.toString())
+        startActivity(Intent.createChooser(send, null))
+    }
+
+    override fun onPause() {
+        player.pause()
+        super.onPause()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -96,6 +114,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         cancelled = true
+        player.close()
         worker.execute { offlineEngine?.release(); offlineEngine = null }
         worker.shutdown()
         super.onDestroy()
@@ -104,7 +123,73 @@ class MainActivity : Activity() {
     @Suppress("DEPRECATION")
     private fun openShared(intent: Intent) {
         if (intent.action != Intent.ACTION_SEND) return
-        intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)?.let { start(it) }
+        intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)?.let { choose(it) }
+    }
+
+    /** Opens a recording without transcribing it yet, so that a part of it can be marked first. */
+    private fun choose(uri: Uri) {
+        if (running) return
+        recording = uri
+        player.open(uri)
+        findViewById<TextView>(R.id.fileName).text = getString(R.string.file_chosen, nameOf(uri))
+        begin.isEnabled = true
+        status.setText(R.string.ready)
+    }
+
+    private fun nameOf(uri: Uri): String {
+        val name = try {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { if (it.moveToFirst()) it.getString(0) else null }
+        } catch (e: RuntimeException) {
+            null // some apps share files without letting others ask for the name
+        }
+        return name ?: uri.lastPathSegment.orEmpty()
+    }
+
+    private fun confirmMinutes() {
+        val transcript = result.text.toString().trim()
+        if (transcript.isEmpty()) {
+            Toast.makeText(this, R.string.minutes_empty, Toast.LENGTH_LONG).show()
+            return
+        }
+        val key = keys.load()
+        if (key == null) {
+            askForKey()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.minutes)
+            .setMessage(R.string.minutes_confirm)
+            .setPositiveButton(R.string.minutes_send) { _, _ -> makeMinutes(transcript, key) }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun makeMinutes(transcript: String, key: String) {
+        if (running) return
+        setRunning(true)
+        status.setText(R.string.minutes_working)
+        worker.execute {
+            var text: String? = null
+            val message = try {
+                text = writeMinutes(transcript, { task, part -> askGroq(key, task, part, ::checkCancelled) }) {
+                    showProgress(R.string.minutes_progress, it)
+                }
+                getString(R.string.minutes_done)
+            } catch (e: CancellationException) {
+                getString(R.string.cancelled)
+            } catch (e: Exception) {
+                getString(R.string.failed, e.message ?: e.javaClass.simpleName)
+            }
+            runOnUiThread {
+                setRunning(false)
+                status.text = message
+                text?.let {
+                    minutes.setText(it)
+                    findViewById<View>(R.id.minutesPanel).visibility = View.VISIBLE
+                }
+            }
+        }
     }
 
     private fun showMode() {
@@ -217,10 +302,11 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(request: Int, code: Int, data: Intent?) {
         super.onActivityResult(request, code, data)
-        if (code == RESULT_OK) data?.data?.let { start(it) }
+        if (code == RESULT_OK) data?.data?.let { choose(it) }
     }
 
-    private fun start(uri: Uri) {
+    private fun start() {
+        val uri = recording ?: return
         if (running) return
         val chosen = mode
         val key = if (chosen == Mode.GROQ) keys.load() else null
@@ -229,7 +315,9 @@ class MainActivity : Activity() {
             askForKey()
             return
         }
-        if (chosen == Mode.GOOGLE && !googleReady(uri)) return
+        if (chosen == Mode.GOOGLE && !googleReady()) return
+        player.pause()
+        val part = player.part
         val splitSpeakers = split.isChecked
         val people = count.selectedItemPosition.takeIf { it > 0 }?.plus(1)
         val saved = corrections.all()
@@ -239,7 +327,7 @@ class MainActivity : Activity() {
         worker.execute {
             val pcm = File.createTempFile("audio", ".pcm", cacheDir)
             val message = try {
-                decodeToPcm(this, uri, pcm, ::checkCancelled)
+                decodeToPcm(this, uri, part, pcm, ::checkCancelled)
                 val turns = if (splitSpeakers) {
                     findTurns(assets, pcm, people) { percent -> showProgress(R.string.finding_speakers, percent) }
                 } else null
@@ -251,7 +339,8 @@ class MainActivity : Activity() {
                 }
                 var found = false
                 val separator = if (turns == null) " " else "\n"
-                transcribe(pcm, engine, turns, ::checkCancelled, { applyCorrections(it, saved) }) { text, percent ->
+                val offset = part.first / 1_000_000f
+                transcribe(pcm, engine, turns, offset, ::checkCancelled, { applyCorrections(it, saved) }) { text, percent ->
                     if (text.isNotEmpty()) {
                         found = true
                         runOnUiThread { result.append(if (result.length() == 0) text else separator + text) }
@@ -274,22 +363,22 @@ class MainActivity : Activity() {
     }
 
     /** Checks what the phone's speech service needs, asking for the permission if it is missing. */
-    private fun googleReady(uri: Uri): Boolean {
+    private fun googleReady(): Boolean {
         if (Build.VERSION.SDK_INT < 33 || !SpeechRecognizer.isRecognitionAvailable(this)) {
             status.setText(R.string.google_unavailable)
             return false
         }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) return true
-        waitingForPermission = uri
+        waitingForPermission = true
         requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 2)
         return false
     }
 
     override fun onRequestPermissionsResult(request: Int, permissions: Array<String>, results: IntArray) {
         super.onRequestPermissionsResult(request, permissions, results)
-        val uri = waitingForPermission ?: return
-        waitingForPermission = null
-        if (results.firstOrNull() == PackageManager.PERMISSION_GRANTED) start(uri)
+        if (!waitingForPermission) return
+        waitingForPermission = false
+        if (results.firstOrNull() == PackageManager.PERMISSION_GRANTED) start()
         else status.setText(R.string.mic_denied)
     }
 
@@ -306,7 +395,10 @@ class MainActivity : Activity() {
     private fun setRunning(value: Boolean) {
         running = value
         if (value) cancelled = false
-        pick.setText(if (value) R.string.cancel else R.string.pick)
+        pick.isEnabled = !value
+        begin.setText(if (value) R.string.cancel else R.string.begin)
+        begin.isEnabled = value || recording != null
+        findViewById<View>(R.id.makeMinutes).isEnabled = !value
         for (i in 0 until modes.childCount) modes.getChildAt(i).isEnabled = !value
         findViewById<View>(R.id.names).isEnabled = !value // later lines would still carry the old names
         split.isEnabled = !value

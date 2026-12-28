@@ -28,7 +28,8 @@ fun findTurns(assets: AssetManager, pcm: File, speakers: Int?, onProgress: (Int)
                 numThreads = threads,
             ),
             embedding = SpeakerEmbeddingExtractorConfig(model = "speakers/embedding.onnx", numThreads = threads),
-            clustering = FastClusteringConfig(numClusters = speakers ?: -1, threshold = 0.5f),
+            // Lower thresholds split one person into several: 0.5 found 8 speakers in a real two-person talk.
+            clustering = FastClusteringConfig(numClusters = speakers ?: -1, threshold = 0.8f),
         ),
     )
     try {

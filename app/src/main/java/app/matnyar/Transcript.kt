@@ -45,12 +45,14 @@ fun assignWords(words: List<Word>, turns: List<Turn>): List<String> {
     return texts.map { it.joinToString(" ").trim() }
 }
 
-fun formatTurn(turn: Turn, text: String): String {
-    val s = turn.start.toInt()
-    val clock = (if (s >= 3600) listOf(s / 3600, s / 60 % 60, s % 60) else listOf(s / 60, s % 60))
-        .joinToString(":") { it.toString().padStart(2, '0') }
-    return persianDigits("$clock  شخص ${turn.speaker}: ") + text
-}
+fun formatTurn(turn: Turn, text: String): String =
+    clock(turn.start.toInt()) + persianDigits("  شخص ${turn.speaker}: ") + text
+
+/** Seconds as ۰۱:۰۵ or ۰۱:۰۰:۰۰. */
+fun clock(s: Int): String = persianDigits(
+    (if (s >= 3600) listOf(s / 3600, s / 60 % 60, s % 60) else listOf(s / 60, s % 60))
+        .joinToString(":") { it.toString().padStart(2, '0') },
+)
 
 /** The speaker name in a line made by [formatTurn]. */
 private val SPEAKER = Regex("(?m)^([۰-۹:]+  )([^:\\n]+)(?=: )")
@@ -67,15 +69,18 @@ private fun persianDigits(s: String) = s.map { if (it in '0'..'9') '۰' + (it - 
 /**
  * Runs [engine] over the audio and hands out finished text with progress (0..100).
  * With [turns] every text is one line of the conversation, otherwise a piece of running text.
+ * [offset] is where the audio starts in the original recording, in seconds; shown times include it.
  */
 fun transcribe(
     pcm: File,
     engine: Engine,
     turns: List<Turn>?,
+    offset: Float,
     checkCancelled: () -> Unit,
     correct: (String) -> String,
     emit: (text: String, percent: Int) -> Unit,
 ) {
+    fun line(turn: Turn, text: String) = formatTurn(turn.copy(start = turn.start + offset), correct(text))
     if (turns == null) {
         forEachChunk(pcm, engine.maxSeconds) { samples, _, percent ->
             checkCancelled()
@@ -85,12 +90,12 @@ fun transcribe(
         val words = ArrayList<Word>()
         forEachChunk(pcm, engine.maxSeconds) { samples, start, percent ->
             checkCancelled()
-            val offset = start.toFloat() / SAMPLE_RATE
-            engine.transcribeWords(samples).mapTo(words) { Word(it.text, it.start + offset, it.end + offset) }
+            val chunkStart = start.toFloat() / SAMPLE_RATE
+            engine.transcribeWords(samples).mapTo(words) { Word(it.text, it.start + chunkStart, it.end + chunkStart) }
             emit("", percent)
         }
         assignWords(words, turns).forEachIndexed { i, text ->
-            if (text.isNotEmpty()) emit(formatTurn(turns[i], correct(text)), 100)
+            if (text.isNotEmpty()) emit(line(turns[i], text), 100)
         }
     } else {
         for (turn in turns) {
@@ -104,7 +109,7 @@ fun transcribe(
                 progress = percent
             }
             val text = parts.joinToString(" ").trim()
-            emit(if (text.isEmpty()) "" else formatTurn(turn, correct(text)), progress)
+            emit(if (text.isEmpty()) "" else line(turn, text), progress)
         }
     }
 }

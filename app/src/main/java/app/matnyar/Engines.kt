@@ -5,6 +5,7 @@ import com.k2fsa.sherpa.onnx.OfflineModelConfig
 import com.k2fsa.sherpa.onnx.OfflineNemoEncDecCtcModelConfig
 import com.k2fsa.sherpa.onnx.OfflineRecognizer
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
+import com.k2fsa.sherpa.onnx.OfflineRecognizerResult
 import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -21,8 +22,22 @@ interface TimedEngine : Engine {
     fun transcribeWords(samples: ShortArray): List<Word>
 }
 
+/** Joins word pieces into words; a piece that starts a word carries a leading space. */
+fun joinTokens(tokens: List<String>, times: List<Float>): List<Word> {
+    val words = ArrayList<Word>()
+    for ((token, time) in tokens.zip(times)) {
+        val text = token.replace('▁', ' ')
+        val last = words.lastOrNull()
+        if (last == null || text.startsWith(" ")) words.add(Word(text.trim(), time, time + TOKEN_SECONDS))
+        else words[words.lastIndex] = Word(last.text + text.trim(), last.start, time + TOKEN_SECONDS)
+    }
+    return words.filter { it.text.isNotEmpty() }
+}
+
+private const val TOKEN_SECONDS = 0.08f // the model's time step
+
 /** Runs the bundled Shenava model on the phone. */
-class OfflineEngine(assets: AssetManager) : Engine {
+class OfflineEngine(assets: AssetManager) : TimedEngine {
     override val maxSeconds = 20
 
     private val recognizer = OfflineRecognizer(
@@ -38,14 +53,21 @@ class OfflineEngine(assets: AssetManager) : Engine {
 
     fun release() = recognizer.release()
 
-    override fun transcribe(samples: ShortArray): String {
+    override fun transcribe(samples: ShortArray): String = recognize(samples).text
+
+    override fun transcribeWords(samples: ShortArray): List<Word> {
+        val result = recognize(samples)
+        return joinTokens(result.tokens.toList(), result.timestamps.toList())
+    }
+
+    private fun recognize(samples: ShortArray): OfflineRecognizerResult {
         val stream = recognizer.createStream()
         try {
-            // Very short turns get trailing silence, the model needs some context.
+            // Very short audio gets trailing silence, the model needs some context.
             val padded = samples.copyOf(maxOf(samples.size, SAMPLE_RATE))
             stream.acceptWaveform(FloatArray(padded.size) { padded[it] / 32768f }, SAMPLE_RATE)
             recognizer.decode(stream)
-            return recognizer.getResult(stream).text
+            return recognizer.getResult(stream)
         } finally {
             stream.release()
         }
@@ -99,15 +121,19 @@ class GroqEngine(private val apiKey: String, private val vocabulary: Collection<
             c.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
             c.setFixedLengthStreamingMode(head.size + wav.size + tail.size)
             c.outputStream.use { it.write(head); it.write(wav); it.write(tail) }
-            when (val code = c.responseCode) {
-                200 -> return JSONObject(c.inputStream.bufferedReader().readText())
-                401 -> throw IOException("کلید Groq درست نیست")
-                403 -> throw IOException("Groq این درخواست را نپذیرفت؛ از حالت آفلاین استفاده کنید")
-                429 -> throw IOException("سهمیهٔ رایگان فعلاً تمام شده؛ کمی بعد یا با حالت آفلاین امتحان کنید")
-                else -> throw IOException("پاسخ نامعتبر از سرویس آنلاین ($code)")
-            }
+            if (c.responseCode != 200) throw groqError(c.responseCode)
+            return JSONObject(c.inputStream.bufferedReader().readText())
         } finally {
             c.disconnect()
         }
     }
 }
+
+fun groqError(code: Int) = IOException(
+    when (code) {
+        401 -> "کلید Groq درست نیست"
+        403 -> "Groq این درخواست را نپذیرفت"
+        429 -> "سهمیهٔ رایگان Groq فعلاً تمام شده؛ کمی بعد دوباره امتحان کنید"
+        else -> "پاسخ نامعتبر از سرویس آنلاین ($code)"
+    },
+)
