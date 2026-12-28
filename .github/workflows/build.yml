@@ -1,0 +1,31 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.9" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Fetch library and models
+        run: bash scripts/fetch-deps.sh
+      - name: Check the models
+        run: |
+          pip install -q sherpa-onnx numpy
+          python scripts/smoke_test.py
+      - name: Test and build
+        run: gradle testDebugUnitTest assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: matnyar-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
