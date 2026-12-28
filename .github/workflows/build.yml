@@ -3,7 +3,7 @@ on:
   push:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write # publishes the release
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -24,8 +24,12 @@ jobs:
           python scripts/smoke_test.py
       - name: Test and build
         run: gradle testDebugUnitTest assembleDebug --no-daemon
-      - uses: actions/upload-artifact@v4
-        with:
-          name: matnyar-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+      - name: Publish the release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v1.0.${{ github.run_number }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk soorat-jalase.apk
+          gh release create "$TAG" soorat-jalase.apk --target "$GITHUB_SHA" \
+            --title "اپ صورت جلسه $TAG" --notes "فایل soorat-jalase.apk را روی گوشی دانلود و نصب کنید."

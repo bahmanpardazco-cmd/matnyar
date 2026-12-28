@@ -8,4 +8,4 @@
 
 امکانات: تفکیک گوینده‌ها با زمان و نام (مدل‌های pyannote segmentation 3.0 و WeSpeaker، روی خود گوشی) و اصلاح کلمه‌ها با به‌خاطرسپاری برای دفعه‌های بعد.
 
-ساخت APK با GitHub Actions انجام می‌شود: تب Actions ← آخرین اجرا ← فایل `matnyar-apk`.
+بعد از هر Push به `main`، GitHub Actions نسخهٔ تازه را می‌سازد و در بخش Releases منتشر می‌کند. آخرین APK: [soorat-jalase.apk](https://github.com/bahmanpardazco-cmd/matnyar/releases/latest/download/soorat-jalase.apk)
