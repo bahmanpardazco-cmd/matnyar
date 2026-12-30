@@ -6,3 +6,4 @@ local.properties
 *.keystore
 app/libs/
 app/src/main/assets/
+*.p12

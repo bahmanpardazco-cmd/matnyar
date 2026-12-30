@@ -10,6 +10,13 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Restore the signing key
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          [ -n "$SIGNING_KEY" ] || { echo "::error::The SIGNING_KEY secret is missing"; exit 1; }
+          echo "$SIGNING_KEY" | base64 -d > "$RUNNER_TEMP/signing.p12"
+          echo "SIGNING_KEY_FILE=$RUNNER_TEMP/signing.p12" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
@@ -24,6 +31,11 @@ jobs:
           python scripts/smoke_test.py
       - name: Test and build
         run: gradle testDebugUnitTest assembleDebug --no-daemon
+      - name: Check the signature
+        run: | # an APK with another key would not install over earlier versions
+          "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" verify --print-certs \
+            app/build/outputs/apk/debug/app-debug.apk | tee /dev/stderr \
+            | grep -q cb8b03ef24ec179e68431d00a4bfa45d81b62bcb866a086f38f3811e97654df3
       - name: Publish the release
         if: github.ref == 'refs/heads/main'
         env:
