@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.speech.SpeechRecognizer
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -132,7 +133,13 @@ fun SetupScreen(app: App, meeting: Meeting, back: () -> Unit) {
     var people by rememberSaveable { mutableStateOf(meeting.people) }
     var afterKey by remember { mutableStateOf<(() -> Unit)?>(null) } // what follows when the key has been entered
     var deleting by remember { mutableStateOf(false) }
+    var replacing by remember { mutableStateOf(false) }
     val end = if (to > 0) to else seconds
+
+    // Opened once more for a recording that already has a text: nothing of it is lost until the new one is written.
+    val again = meeting.lines.isNotEmpty()
+    val leave = { if (again) app.library.update(meeting.id) { app.library.interrupted(this, "") } else back() }
+    BackHandler(again) { leave() }
 
     fun begin() {
         player.pause()
@@ -150,6 +157,7 @@ fun SetupScreen(app: App, meeting: Meeting, back: () -> Unit) {
     // Whatever the answer about notifications, the work starts: without one it only runs unseen.
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         if (mode != Mode.GOOGLE || context.may(Manifest.permission.RECORD_AUDIO)) begin()
+        else app.say("سرویس گفتار گوشی بدون اجازهٔ میکروفون کار نمی‌کند؛ اجازه بدهید یا روش دیگری را انتخاب کنید.")
     }
     fun start() {
         if (mode == Mode.GROQ && app.keys.load() == null) {
@@ -167,13 +175,15 @@ fun SetupScreen(app: App, meeting: Meeting, back: () -> Unit) {
         topBar = {
             TopAppBar(
                 title = { Text("آماده‌سازی") },
-                navigationIcon = { BackAction(back) },
+                navigationIcon = { BackAction(leave) },
                 actions = { Action(Icons.Outlined.Delete, "حذف") { deleting = true } },
             )
         },
         bottomBar = {
             Surface(shadowElevation = 8.dp) {
-                Button(::start, Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp).height(52.dp)) { Text("شروع تبدیل به متن") }
+                Button(
+                    { if (again) replacing = true else start() }, Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp).height(52.dp),
+                ) { Text("شروع تبدیل به متن") }
             }
         },
     ) { inside ->
@@ -192,6 +202,12 @@ fun SetupScreen(app: App, meeting: Meeting, back: () -> Unit) {
         }
     }
     afterKey?.let { KeyQuestion(app, it) { afterKey = null } }
+    if (replacing) {
+        Question(
+            "تبدیل دوباره", "متن تازه جای متن فعلی و همهٔ اصلاح‌هایش را می‌گیرد. صورت‌جلسه می‌ماند.", "جایگزین کن", ::start,
+            onDismiss = { replacing = false },
+        )
+    }
     if (deleting) DeleteQuestion(app, meeting) { deleting = false }
 }
 
@@ -303,7 +319,7 @@ private fun SpeakerPicker(split: Boolean, people: Int, onSplit: (Boolean) -> Uni
 /** How many people speak; 0 lets the app find out. */
 @Composable
 fun PeoplePicker(people: Int, onPeople: (Int) -> Unit) = Column {
-    Text("چند نفر صحبت می‌کنند؟ اگر می‌دانید انتخاب کنید؛ نتیجه دقیق‌تر می‌شود.", style = MaterialTheme.typography.bodyMedium)
+    Text("چند نفر صحبت می‌کنند؟ اگر ندانید، اپ خودش پیدا می‌کند.", style = MaterialTheme.typography.bodyMedium)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (n in listOf(0) + (2..10)) {
             FilterChip(people == n, { onPeople(n) }, { Text(if (n == 0) "نمی‌دانم" else n.fa()) })

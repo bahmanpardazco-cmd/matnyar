@@ -201,6 +201,14 @@ class AppTest {
         device.pressBack()
         see("صورت‌جلسه دارد")
         shot("17-home")
+
+        // A look at the setup must not cost the text.
+        tap("صورت‌جلسه دارد")
+        tapIcon("گزینه‌ها")
+        tap("تبدیل دوباره")
+        see("آماده‌سازی")
+        device.pressBack()
+        see("رضا")
     }
 
     @Test fun workGoesOnAfterTheAppWasKilled() {
@@ -219,6 +227,22 @@ class AppTest {
         tap("ادامه")
         see("برای نام‌گذاری", LONG_WORK)
         shot("3-finished")
+        tapIcon("گزینه‌های این سطر")
+        tap("تصمیم")
+        see("به «تصمیم‌ها» اضافه شد")
+        SystemClock.sleep(1500)
+        see("به «تصمیم‌ها» اضافه شد", 1) // messages stay long enough to be read
+        shot("4-added")
+        tap("صورت‌جلسه")
+        see("تصمیم ۱")
+    }
+
+    @Test fun aBrokenFileIsExplained() {
+        share("broken.mp3", "audio/mpeg")
+        see("نمی‌تواند این فایل را پخش کند")
+        begin()
+        see("فایل صوتی باز نشد", 60)
+        shot("1-explained")
     }
 
     @Test fun workCanBeStopped() {

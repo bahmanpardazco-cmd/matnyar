@@ -37,16 +37,15 @@ jobs:
       - uses: actions/upload-artifact@v6
         with: { name: apps, path: apps, compression-level: 0 }
   phone:
-    name: Use the app on Android (API ${{ matrix.api }})
+    name: Use the app on Android (API ${{ matrix.api }}, ${{ matrix.share }})
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { api: 24, image: default }
-          - { api: 35, image: google_apis }
+        api: [24, 35]
+        share: [0, 1, 2]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v7
@@ -59,17 +58,17 @@ jobs:
       - uses: ReactiveCircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
-          target: ${{ matrix.image }}
+          target: ${{ matrix.api == 24 && 'default' || 'google_apis' }}
           arch: x86_64
           profile: pixel_6
           cores: 4
           ram-size: 4096M
           disk-size: 6G
           enable-hw-keyboard: true
-          script: bash scripts/emulator-test.sh ${{ matrix.api }}
+          script: bash scripts/emulator-test.sh ${{ matrix.api }} ${{ matrix.share }} 3
       - if: always()
         uses: actions/upload-artifact@v6
-        with: { name: "seen-${{ matrix.api }}", path: seen }
+        with: { name: "seen-${{ matrix.api }}-${{ matrix.share }}", path: seen }
   # The only job that sees the signing key. It runs nothing but the build itself.
   release:
     name: Sign and publish
@@ -97,8 +96,9 @@ jobs:
           rm "$SIGNING_KEY_FILE"
       - name: Check the signature
         run: | # an app file with another key would not install over earlier versions
-          "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" verify --print-certs soorat-jalase.apk \
-            | tee /dev/stderr | grep -q cb8b03ef24ec179e68431d00a4bfa45d81b62bcb866a086f38f3811e97654df3
+          signer=$("$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" verify --print-certs soorat-jalase.apk)
+          echo "$signer"
+          grep -q cb8b03ef24ec179e68431d00a4bfa45d81b62bcb866a086f38f3811e97654df3 <<< "$signer"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -128,7 +128,7 @@ jobs:
              for t in $(ls shots | sed 's/-.*//' | sort -u); do
                montage $(ls -v shots/$t-*.png) -resize 360x -tile 5x -geometry +6+6 -background '#888' -quality 82 "$t.jpg"
              done
-             gzip -9 log.txt; rm -rf shots Download)
+             gzip -9 log-*.txt; rm -rf shots Download)
           done
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
           git checkout -q --orphan ci-report-v2; git rm -rfq .; git add -f seen; git commit -qm "Results of run ${{ github.run_number }}"; git push -qf origin ci-report-v2

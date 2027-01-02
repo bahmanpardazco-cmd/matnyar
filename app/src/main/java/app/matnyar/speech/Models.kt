@@ -1,6 +1,7 @@
 package app.matnyar.speech
 
 import android.content.Context
+import app.matnyar.text.fa
 import java.io.File
 import java.io.IOException
 
@@ -18,15 +19,19 @@ class Models(private val context: Context) {
         return file.path
     }
 
-    val ready get() = NAMES.all { File(folder, it).exists() }
 
     private fun unpack(name: String, target: File) {
         folder.mkdirs()
         // Models of an earlier version of the app.
         folder.listFiles()?.filter { it.name !in NAMES }?.forEach { it.delete() }
-        if (folder.usableSpace < SPACE) throw IOException("برای آماده‌سازی مدل‌ها حدود ۲۵۰ مگابایت جای خالی لازم است.")
         val fresh = File(target.path + ".new")
-        context.assets.open("models/$name").use { input -> fresh.outputStream().use { input.copyTo(it, 1 shl 16) } }
+        context.assets.open("models/$name").use { input ->
+            val needed = input.available() / 1_000_000 + 20
+            if (folder.usableSpace / 1_000_000 < needed) {
+                throw IOException("برای آماده‌سازی مدل‌ها ${needed.fa()} مگابایت جای خالی لازم است.")
+            }
+            fresh.outputStream().use { input.copyTo(it, 1 shl 16) }
+        }
         fresh.renameTo(target)
     }
 
@@ -36,6 +41,5 @@ class Models(private val context: Context) {
         const val SEGMENTATION = "segmentation-3.0.onnx"
         const val VOICES = "voices.onnx"
         private val NAMES = listOf(SPEECH, TOKENS, SEGMENTATION, VOICES)
-        private const val SPACE = 250_000_000L
     }
 }

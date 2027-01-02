@@ -27,6 +27,8 @@ import kotlinx.coroutines.launch
 /** A recording being made; [level] is how loud it is right now, 0..1. */
 data class Recording(val id: String, val seconds: Float = 0f, val paused: Boolean = false, val level: Float = 0f)
 
+private const val ROOM = 30_000_000L // bytes that must stay free; a minute of recording takes less than one million
+
 /** Records a meeting. Goes on with the screen off or another app open, with a notification. */
 class RecordService : Service() {
     private val app get() = application as App
@@ -56,6 +58,7 @@ class RecordService : Service() {
             this, Notices.RECORDING, app.notices.recording(state),
             if (Build.VERSION.SDK_INT >= 30) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0,
         )
+        if (app.filesDir.usableSpace < ROOM) return ended("ضبط شروع نشد؛ گوشی جای خالی ندارد.")
         @Suppress("DEPRECATION")
         val fresh = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(this) else MediaRecorder()
         try {
@@ -67,13 +70,13 @@ class RecordService : Service() {
             fresh.setAudioSamplingRate(44_100)
             fresh.setAudioEncodingBitRate(96_000)
             fresh.setOutputFile(fileOf(state.id).path)
+            fresh.setOnErrorListener { _, _, _ -> finish(keep = true, "ضبط قطع شد؛ صدای تا آن‌جا نگه داشته شده است.") }
             fresh.prepare()
             fresh.start()
         } catch (e: Exception) {
             fresh.release()
             app.library.folder(state.id).deleteRecursively()
-            failure.value = "ضبط شروع نشد؛ شاید برنامهٔ دیگری از میکروفون استفاده می‌کند."
-            return
+            return ended("ضبط شروع نشد؛ شاید برنامهٔ دیگری از میکروفون استفاده می‌کند.")
         }
         recorder = fresh
         began = System.currentTimeMillis()
@@ -88,7 +91,10 @@ class RecordService : Service() {
         val seconds = (before + if (state.paused) 0 else SystemClock.elapsedRealtime() - since) / 1000f
         val level = if (state.paused) 0f else sqrt((recorder?.maxAmplitude ?: 0) / 32767f)
         current.value = state.copy(seconds = seconds, level = level)
-        if (seconds.toInt() != state.seconds.toInt()) app.notices.updateRecording(app.notices.recording(current.value!!))
+        if (seconds.toInt() != state.seconds.toInt()) {
+            if (app.filesDir.usableSpace < ROOM) return finish(keep = true, "ضبط تمام شد، چون جای خالی گوشی کم شد.")
+            app.notices.updateRecording(app.notices.recording(current.value!!))
+        }
         handler.postDelayed(::tick, 100)
     }
 
@@ -107,19 +113,20 @@ class RecordService : Service() {
         app.notices.updateRecording(app.notices.recording(current.value!!))
     }
 
-    private fun finish(keep: Boolean) {
+    /** Ends the recording; [why] is for the user when it was not their own decision. */
+    private fun finish(keep: Boolean, why: String? = null) {
         val id = current.value?.id ?: return
         handler.removeCallbacksAndMessages(null)
-        val complete = try {
+        try {
             recorder?.stop()
-            true
         } catch (e: RuntimeException) {
-            false // stopped before the first sound was written
+            // Stopped before the first sound, or after a fault. What has been written by then can be played.
         }
         recorder?.release()
         recorder = null
+        current.value = null
         val file = fileOf(id)
-        if (keep && complete && file.length() > 0) {
+        if (keep && file.length() > 0) {
             val app = app
             val created = began
             app.scope.launch {
@@ -132,12 +139,20 @@ class RecordService : Service() {
                 )
                 app.library.ready()
                 finished.value = id
+                if (why != null) app.notices.ended(id, "ضبط جلسه", why)
             }
+            why?.let(app::say)
         } else {
             app.library.folder(id).deleteRecursively()
+            ended(why ?: "چیزی ضبط نشد.".takeIf { keep })
         }
-        current.value = null
         stopSelf()
+    }
+
+    /** There is no recording to show; [why] is for the user. */
+    private fun ended(why: String?) {
+        why?.let(app::say)
+        finished.value = ""
     }
 
     override fun onDestroy() {
@@ -158,10 +173,7 @@ class RecordService : Service() {
         /** The recording being made, null when there is none. */
         val recording: StateFlow<Recording?> = current
 
-        /** Why recording could not start; the screen shows it and sets it back to null. */
-        val failure = MutableStateFlow<String?>(null)
-
-        /** The meeting of the recording that was just finished; the screen opens it and sets it back to null. */
+        /** The meeting of the recording that just ended, empty if nothing came of it; the screen sets it back to null. */
         val finished = MutableStateFlow<String?>(null)
 
         fun intent(context: Context, action: String): Intent = Intent(context, RecordService::class.java).setAction(action)

@@ -4,7 +4,7 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
-import java.security.GeneralSecurityException
+
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -15,13 +15,18 @@ import javax.crypto.spec.GCMParameterSpec
 class KeyStorage(context: Context) {
     private val prefs = context.getSharedPreferences("key", Context.MODE_PRIVATE)
 
-    fun save(value: String) {
-        if (value.isEmpty()) return prefs.edit().clear().apply()
+    fun clear() = prefs.edit().clear().apply()
+
+    /** False when this phone's Keystore refuses; the key is then not kept at all, rather than openly. */
+    fun save(value: String): Boolean = try {
         val cipher = Cipher.getInstance(TRANSFORM).apply { init(Cipher.ENCRYPT_MODE, secret()) }
         prefs.edit()
             .putString("iv", encode(cipher.iv))
             .putString("data", encode(cipher.doFinal(value.toByteArray())))
             .apply()
+        true
+    } catch (e: Exception) { // some phones throw more than the documented GeneralSecurityException
+        false
     }
 
     fun load(): String? {
@@ -31,7 +36,7 @@ class KeyStorage(context: Context) {
             val cipher = Cipher.getInstance(TRANSFORM)
             cipher.init(Cipher.DECRYPT_MODE, secret(), GCMParameterSpec(128, decode(iv)))
             String(cipher.doFinal(decode(data)))
-        } catch (e: GeneralSecurityException) {
+        } catch (e: Exception) {
             null // Keystore was reset: ask for the key again
         }
     }

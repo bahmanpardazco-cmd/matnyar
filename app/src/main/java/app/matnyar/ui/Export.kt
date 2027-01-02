@@ -86,6 +86,11 @@ fun ExportSheet(app: App, meeting: Meeting, start: Content, onDismiss: () -> Uni
             withContext(Dispatchers.Main) { Toast.makeText(app, "ذخیره شد", Toast.LENGTH_SHORT).show() }
         }
     }
+    fun saveAs() = try {
+        save.launch(name)
+    } catch (e: ActivityNotFoundException) {
+        Toast.makeText(app, "این گوشی برنامه‌ای برای ذخیرهٔ فایل ندارد؛ «اشتراک» را بزنید.", Toast.LENGTH_LONG).show()
+    }
     fun share() = produce {
         val text = if (format == Format.TEXT) textOf(meeting, content) else ""
         if (text.isNotEmpty() && text.length < LONGEST_MESSAGE) {
@@ -102,7 +107,7 @@ fun ExportSheet(app: App, meeting: Meeting, start: Content, onDismiss: () -> Uni
         Choices("چه چیزی؟", Content.entries, content, { it.label }) { content = it }
         Choices("با چه قالبی؟", Format.entries, format, { it.label }) { format = it }
         Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp), Arrangement.spacedBy(12.dp)) {
-            OutlinedButton({ save.launch(name) }, Modifier.weight(1f).height(48.dp)) { ButtonFace(Icons.Outlined.SaveAlt, "ذخیره در گوشی") }
+            OutlinedButton(::saveAs, Modifier.weight(1f).height(48.dp)) { ButtonFace(Icons.Outlined.SaveAlt, "ذخیره در گوشی") }
             Button(::share, Modifier.weight(1f).height(48.dp)) { ButtonFace(Icons.Outlined.Share, "اشتراک") }
         }
     }

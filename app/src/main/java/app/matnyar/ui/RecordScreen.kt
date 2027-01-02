@@ -46,10 +46,10 @@ import app.matnyar.work.RecordService
 fun RecordScreen(app: App, back: () -> Unit) {
     val context = LocalContext.current
     val recording by RecordService.recording.collectAsState()
-    val failure by RecordService.failure.collectAsState()
+
     val levels = remember { mutableStateListOf<Float>() }
     var discarding by remember { mutableStateOf(false) }
-    LaunchedEffect(failure) { if (failure != null) back() } // the home screen shows the reason
+
     LaunchedEffect(recording?.seconds) {
         val now = recording ?: return@LaunchedEffect
         if (!now.paused) levels.add(now.level)

@@ -18,4 +18,5 @@ ffmpeg -v error -y -i $say/0.wav -i $say/1.wav -filter_complex "
 ffmpeg -v error -y -i build/talk.wav -ar 44100 -ac 2 -c:a aac -b:a 96k $out/talk.m4a
 ffmpeg -v error -y -stream_loop 7 -i build/talk.wav -ar 48000 -c:a libmp3lame -b:a 64k $out/long.mp3
 ffmpeg -v error -y -i $say/1.wav -c:a libopus -b:a 24k $out/voice.ogg
+head -c 50000 /dev/zero > $out/broken.mp3
 ls -la $out

@@ -2,7 +2,6 @@ package app.matnyar.work
 
 import android.app.Notification
 import android.app.PendingIntent
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -48,7 +47,7 @@ class Notices(private val app: App) {
     }
 
     fun finished(meeting: Meeting, task: Task, problem: String, stopped: Boolean) {
-        if (app.visible || stopped && problem.isEmpty()) return // the user sees it anyway, or stopped it
+        if (stopped && problem.isEmpty()) return // the user stopped it
         val text = problem.ifEmpty {
             when (task) {
                 Task.TRANSCRIBE -> "متن آماده شد"
@@ -56,9 +55,15 @@ class Notices(private val app: App) {
                 Task.MINUTES -> "صورت‌جلسه آماده شد"
             }
         }
+        ended(meeting.id, meeting.title, text)
+    }
+
+    /** Something ended while the user was not looking; touching the notification opens the meeting. */
+    fun ended(meeting: String, title: String, text: String) {
+        if (app.visible) return
         show(
-            meeting.id.hashCode(),
-            notice(RESULTS, meeting.title, meeting.id).setContentText(text)
+            meeting.hashCode(),
+            notice(RESULTS, title, meeting).setContentText(text)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text)).setAutoCancel(true).build(),
         )
     }

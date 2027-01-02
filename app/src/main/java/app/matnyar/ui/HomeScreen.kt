@@ -1,6 +1,7 @@
 package app.matnyar.ui
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -54,8 +55,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -91,6 +90,7 @@ import app.matnyar.text.fa
 import app.matnyar.text.searchable
 import app.matnyar.work.RecordService
 import app.matnyar.work.WorkService
+import kotlinx.coroutines.launch
 
 val AUDIO_TYPES = arrayOf("audio/*", "application/ogg", "video/*")
 
@@ -98,29 +98,14 @@ val AUDIO_TYPES = arrayOf("audio/*", "application/ogg", "video/*")
 @Composable
 fun HomeScreen(app: App, meetings: List<Meeting>?, open: (String) -> Unit, record: () -> Unit, settings: () -> Unit) {
     val context = LocalContext.current
-    val snackbar = remember { SnackbarHostState() }
     var adding by remember { mutableStateOf(false) }
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     val importing by app.imports.running.collectAsState()
-    val problem by app.imports.problem.collectAsState()
     val recording by RecordService.recording.collectAsState()
-    val failure by RecordService.failure.collectAsState()
     val update by app.update.available.collectAsState()
 
     LaunchedEffect(Unit) { app.update.check() }
-    LaunchedEffect(problem) {
-        problem?.let {
-            app.imports.problem.value = null
-            snackbar.showSnackbar(it)
-        }
-    }
-    LaunchedEffect(failure) {
-        failure?.let {
-            RecordService.failure.value = null
-            snackbar.showSnackbar(it)
-        }
-    }
 
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         uri?.let { app.imports.choose(it, open) }
@@ -134,7 +119,13 @@ fun HomeScreen(app: App, meetings: List<Meeting>?, open: (String) -> Unit, recor
             refused = true
         }
     }
-    val chooseFile = { pick.launch(AUDIO_TYPES) }
+    val chooseFile: () -> Unit = {
+        try {
+            pick.launch(AUDIO_TYPES)
+        } catch (e: ActivityNotFoundException) {
+            app.say("این گوشی برنامه‌ای برای انتخاب فایل ندارد؛ فایل را از برنامهٔ دیگری با «اشتراک‌گذاری» بفرستید.")
+        }
+    }
     val startRecording = {
         if (recording != null) {
             record()
@@ -172,12 +163,11 @@ fun HomeScreen(app: App, meetings: List<Meeting>?, open: (String) -> Unit, recor
                 ExtendedFloatingActionButton({ Text("جلسهٔ تازه") }, { Icon(Icons.Filled.Add, null) }, { adding = true })
             }
         },
-        snackbarHost = { SnackbarHost(snackbar) },
     ) { inside ->
         val shown = remember(meetings, query) {
             val wanted = query.searchable()
             meetings.orEmpty().filter { m ->
-                wanted.isEmpty() || wanted in m.title.searchable() || m.lines.any { wanted in it.text.searchable() }
+                wanted.isEmpty() || wanted in m.title.searchable() || m.lines.any { wanted in it.plain }
             }
         }
         val direction = LocalLayoutDirection.current
@@ -381,6 +371,10 @@ fun DeleteQuestion(app: App, meeting: Meeting, onDismiss: () -> Unit) = Question
     onYes = {
         WorkService.cancel(app, meeting.id)
         app.library.delete(meeting.id)
+        app.scope.launch {
+            app.library.ready()
+            app.imports.letGo(meeting.audio)
+        }
     },
     onDismiss = onDismiss,
 )

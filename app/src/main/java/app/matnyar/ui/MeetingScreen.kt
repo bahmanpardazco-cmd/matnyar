@@ -2,7 +2,6 @@ package app.matnyar.ui
 
 import android.net.Uri
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,8 +50,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -69,7 +66,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -99,20 +95,18 @@ import app.matnyar.text.clock
 import app.matnyar.text.countWord
 import app.matnyar.text.edited
 import app.matnyar.text.fa
-import app.matnyar.text.plainText
 import app.matnyar.text.replacements
 import app.matnyar.text.searchable
 import app.matnyar.work.Task
 import app.matnyar.work.WorkService
 import java.io.File
-import kotlinx.coroutines.launch
 
 /** What is open on top of the meeting. */
 private sealed interface Popup {
     data object Menu : Popup
     data object Rename : Popup
     data object Delete : Popup
-    data object Again : Popup
+
     data object Split : Popup
     data class Export(val content: Content) : Popup
     data class OfLine(val line: Line) : Popup
@@ -128,8 +122,7 @@ fun MeetingScreen(app: App, meeting: Meeting, back: () -> Unit) {
     val context = LocalContext.current
     val player = rememberPlayer(meeting.audio)
     val editor = remember(meeting.id) { MinutesEditor(app, meeting) }
-    val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
+
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var searching by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -165,7 +158,7 @@ fun MeetingScreen(app: App, meeting: Meeting, back: () -> Unit) {
             }
         },
         bottomBar = { if (player.ready) PlayerBar(player) else if (player.failed) NoSound() },
-        snackbarHost = { SnackbarHost(snackbar) },
+
     ) { inside ->
         if (tab == 0) TextTab(app, meeting, player, query, Modifier.padding(inside)) { popup = it }
         else MinutesTab(app, meeting, editor, player, Modifier.padding(inside)) { popup = Popup.Export(Content.MINUTES) }
@@ -183,7 +176,10 @@ fun MeetingScreen(app: App, meeting: Meeting, back: () -> Unit) {
                 Choice(Icons.Outlined.Groups, "جدا کردن دوبارهٔ گوینده‌ها", "اگر تعداد گوینده‌ها درست نیست؛ متن دست نمی‌خورد") { popup = Popup.Split }
             }
             if (!meeting.busy) {
-                Choice(Icons.Outlined.Replay, "تبدیل دوباره", "با روش دیگر یا بخش دیگری از صدا") { popup = Popup.Again }
+                Choice(Icons.Outlined.Replay, "تبدیل دوباره", "با روش دیگر یا بخش دیگری از صدا") {
+                    close()
+                    app.library.update(meeting.id) { copy(state = State.DRAFT, problem = "") }
+                }
             }
             if (meeting.audio.startsWith("file:")) {
                 Choice(Icons.AutoMirrored.Outlined.VolumeUp, "اشتراک فایل صوتی") {
@@ -197,14 +193,7 @@ fun MeetingScreen(app: App, meeting: Meeting, back: () -> Unit) {
             if (new.isNotEmpty()) app.library.update(meeting.id) { copy(title = new) }
         }, close)
         Popup.Delete -> DeleteQuestion(app, meeting, close)
-        Popup.Again -> Question(
-            "تبدیل دوباره", "متن فعلی با همهٔ اصلاح‌هایش کنار گذاشته و از نو ساخته می‌شود. صورت‌جلسه می‌ماند.", "ادامه",
-            onYes = {
-                app.library.forget(meeting.id)
-                app.library.update(meeting.id) { copy(state = State.DRAFT, lines = emptyList(), names = emptyMap(), problem = "") }
-            },
-            onDismiss = close,
-        )
+
         Popup.Split -> SplitQuestion(meeting, close) { people ->
             val changed = meeting.copy(people = people, split = true)
             app.library.update(meeting.id) { copy(people = people, split = true) }
@@ -228,7 +217,7 @@ fun MeetingScreen(app: App, meeting: Meeting, back: () -> Unit) {
                     AssistChip({
                         close()
                         editor.add(section, Item(p.line.text, p.line.start))
-                        scope.launch { snackbar.showSnackbar("به «${section.title}» اضافه شد") }
+                        app.say("به «${section.title}» اضافه شد")
                     }, { Text(section.one) }, leadingIcon = { Icon(Icons.Outlined.TaskAlt, null, Modifier.size(18.dp)) })
                 }
             }
@@ -264,7 +253,7 @@ private fun TextTab(app: App, meeting: Meeting, player: Player, query: String, m
     val work = progress?.takeIf { it.id == meeting.id }
     val all = work?.lines?.ifEmpty { null } ?: meeting.lines
     val wanted = query.searchable()
-    val lines = remember(all, wanted) { if (wanted.isEmpty()) all else all.filter { wanted in it.text.searchable() } }
+    val lines = remember(all, wanted) { if (wanted.isEmpty()) all else all.filter { wanted in it.plain } }
     val list = rememberLazyListState()
     val current by remember(lines) {
         derivedStateOf { if (player.position == 0f) -1 else lines.indexOfLast { it.start <= player.position + 0.05f } }
@@ -365,13 +354,11 @@ private fun LineRow(meeting: Meeting, line: Line, wanted: String, playing: Boole
         val text = remember(line, wanted) {
             buildAnnotatedString {
                 append(line.text)
-                if (wanted.isNotEmpty()) {
-                    // Searching ignores half-spaces and letter forms, which are all one letter long.
-                    val plain = line.text.replace('ي', 'ی').replace('ك', 'ک').replace('\u200c', ' ').lowercase()
-                    var at = plain.indexOf(wanted)
+                if (wanted.isNotEmpty() && line.plain.length == line.text.length) { // only then the places are the same
+                    var at = line.plain.indexOf(wanted)
                     while (at >= 0) {
                         addStyle(SpanStyle(background = mark), at, at + wanted.length)
-                        at = plain.indexOf(wanted, at + wanted.length)
+                        at = line.plain.indexOf(wanted, at + wanted.length)
                     }
                 }
             }

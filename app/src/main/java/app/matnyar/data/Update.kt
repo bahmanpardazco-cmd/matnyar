@@ -46,7 +46,7 @@ class Updates(private val settings: Settings, private val scope: CoroutineScope)
         /** Release tags look like v2.0.15; the last number is the version code and only ever grows. */
         fun newer(tag: String, current: Int): Update? {
             val number = tag.substringAfterLast('.').toIntOrNull() ?: return null
-            return if (number > current) Update(tag.removePrefix("v"), number, "$PROJECT/releases/latest") else null
+            return if (number > current) Update(tag.removePrefix("v"), number, "$PROJECT/releases/latest/download/soorat-jalase.apk") else null
         }
     }
 }

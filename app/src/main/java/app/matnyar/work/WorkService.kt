@@ -125,7 +125,7 @@ class WorkService : Service() {
         app.library.update(id) { finish().copy(problem = problem) }
         current.value = null
         cancelled.remove(id)
-        app.notices.finished(meeting, task, problem, stopped = outcome == null)
+        if (app.library.get(id) != null) app.notices.finished(meeting, task, problem, stopped = outcome == null)
     }
 
     private fun check() {

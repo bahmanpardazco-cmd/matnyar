@@ -14,12 +14,13 @@ import com.k2fsa.sherpa.onnx.SpeakerEmbeddingExtractorConfig
 import java.util.concurrent.CancellationException
 import kotlin.math.sqrt
 
-// Measured on recordings of real meetings and conversations.
+// Measured on 5 hours of real meetings, phone calls and videos.
 private const val BLOCK = 10 * 60 // seconds heard at once; more needs more memory than small phones have
 private const val STEP = 0.5f // how far the listening window moves on, as a share of its length
-private const val CAREFUL = 0.7f // inside a block: rather one person twice than two people as one
-private const val SAME = 0.5f // voices closer to each other than this are one person
-private const val LEAST = 3f // seconds; whoever says less is given to the most similar voice
+private const val CAREFUL = 0.8f // how different sentences of one person may sound within a block
+private const val SAME = 0.3f // voices closer to each other than this are one person
+private const val LEAST = 8f // seconds of speech that are enough to recognise a voice in another block
+private const val RARE = 0.01f // share of all speech; noise and far-away talk stay below it
 private const val SAMPLE = 30 // seconds of speech that describe a voice
 private const val PIECE = 10 // seconds of one segment at most, so that one noisy segment is not everything
 
@@ -108,17 +109,17 @@ private fun soundOf(extractor: SpeakerEmbeddingExtractor, samples: FloatArray, s
 
 /** Puts together the voices that belong to one person, most similar ones first. */
 fun samePeople(voices: List<Voice>, people: Int?): List<List<Voice>> {
-    class Person(val voices: MutableList<Voice>, val sound: FloatArray) {
+    class Person(voice: Voice) {
+        val voices = mutableListOf(voice)
+        val sound = FloatArray(voice.sound.size) { voice.sound[it] * minOf(voice.seconds, SAMPLE.toFloat()) }
+        val seconds get() = voices.sumOf { it.seconds.toDouble() }
         fun distance(other: FloatArray) = 1 - dot(sound, other) / sqrt(dot(sound, sound) * dot(other, other))
     }
+    val all = voices.sumOf { it.seconds.toDouble() }.toFloat()
     // A few words are too little to tell who it is; such voices only join the others at the end.
     val bySpeech = voices.sortedByDescending { it.seconds }
-    val clear = bySpeech.takeWhile { it.seconds >= LEAST }.ifEmpty { bySpeech }
-    val sure = if (people != null && clear.size < people) bySpeech.take(people) else clear
-    val persons = sure.mapTo(ArrayList()) { v ->
-        val weight = minOf(v.seconds, SAMPLE.toFloat())
-        Person(mutableListOf(v), FloatArray(v.sound.size) { v.sound[it] * weight })
-    }
+    val clear = bySpeech.count { it.seconds >= minOf(LEAST, all / 10) }
+    val persons = bySpeech.take(maxOf(clear, people ?: 1)).mapTo(ArrayList()) { Person(it) }
     while (persons.size > (people ?: 1)) {
         var best = Float.MAX_VALUE
         var pair = 0 to 0
@@ -129,13 +130,17 @@ fun samePeople(voices: List<Voice>, people: Int?): List<List<Voice>> {
                 pair = j to i
             }
         }
-        if (people == null && best > SAME) break
+        if (best > SAME) break
         val (kept, other) = persons[pair.first] to persons.removeAt(pair.second)
         kept.voices += other.voices
         for (i in kept.sound.indices) kept.sound[i] += other.sound[i]
     }
-    for (voice in bySpeech.drop(sure.size)) persons.minBy { it.distance(voice.sound) }.voices += voice
-    return persons.map { it.voices }
+    // Too many are left? Those who say most are the people. Joining the most similar ones instead would
+    // make one person out of two, and leave a noise as the other.
+    persons.sortByDescending { it.seconds }
+    val real = persons.take(people ?: maxOf(1, persons.count { it.seconds >= RARE * all }))
+    for (voice in voices - real.flatMap { it.voices }.toSet()) real.minBy { it.distance(voice.sound) }.voices += voice
+    return real.map { it.voices }
 }
 
 private fun dot(a: FloatArray, b: FloatArray): Float {

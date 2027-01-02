@@ -76,7 +76,7 @@ fun SettingsScreen(app: App, back: () -> Unit) {
                 Explain("فقط برای تبدیل آنلاین و نوشتن صورت‌جلسه با هوش مصنوعی لازم است. کلیدتان رمزشده روی همین گوشی می‌ماند.")
                 Row {
                     TextButton({ askKey = true }) { Text(if (hasKey) "تغییر کلید" else "وارد کردن کلید") }
-                    if (hasKey) TextButton({ app.keys.save(""); hasKey = false }) { Text("پاک کردن کلید") }
+                    if (hasKey) TextButton({ app.keys.clear(); hasKey = false }) { Text("پاک کردن کلید") }
                 }
             }
             Group("اصلاح‌های من") {
@@ -155,9 +155,8 @@ fun KeyQuestion(app: App, onSaved: () -> Unit, onDismiss: () -> Unit) {
         },
         confirmButton = {
             TextButton({
-                app.keys.save(key)
                 onDismiss()
-                onSaved()
+                if (app.keys.save(key)) onSaved() else app.say("این گوشی نتوانست کلید را رمزشده نگه دارد؛ کلید ذخیره نشد.")
             }, enabled = key.length >= SHORTEST_KEY) { Text("ذخیره") }
         },
         dismissButton = { TextButton(onDismiss) { Text("انصراف") } },

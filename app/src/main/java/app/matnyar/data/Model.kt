@@ -4,6 +4,7 @@ import app.matnyar.minutes.Minutes
 import app.matnyar.minutes.minutesFrom
 import app.matnyar.minutes.toJson
 import app.matnyar.text.fa
+import app.matnyar.text.searchable
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.roundToInt
@@ -19,6 +20,9 @@ data class Line(val id: Int, val speaker: Int, val words: List<Word>) {
     val start get() = words.first().start
     val end get() = words.last().end
     val text by lazy { words.joinToString(" ") { it.text } }
+
+    /** The text as it is compared in a search. */
+    val plain by lazy { text.searchable() }
 }
 
 enum class Mode { OFFLINE, GROQ, GOOGLE }

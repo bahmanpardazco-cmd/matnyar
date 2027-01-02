@@ -38,5 +38,11 @@ class SpeakersTest {
         assertEquals(setOf(setOf(0)), groups(3, voice(0, 60f)))
     }
 
+    @Test fun aNoiseDoesNotTakeThePlaceOfAPerson() {
+        assertEquals(setOf(setOf(0), setOf(1, 2)), groups(2, voice(0, 60f), voice(60, 40f), voice(180, 10f)))
+        assertEquals(setOf(setOf(0), setOf(1, 2)), groups(null, voice(0, 1000f), voice(60, 500f), voice(180, 10f)))
+        assertEquals(3, groups(null, voice(0, 60f), voice(60, 40f), voice(180, 10f)).size)
+    }
+
     @Test fun nobodySpeaks() = assertTrue(samePeople(emptyList(), null).isEmpty() && samePeople(emptyList(), 2).isEmpty())
 }

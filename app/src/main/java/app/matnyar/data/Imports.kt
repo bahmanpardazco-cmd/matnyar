@@ -16,12 +16,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Makes a new meeting from a recording the user chose or another app sent. */
-class Imports(private val context: Context, private val library: Library, private val settings: Settings, private val scope: CoroutineScope) {
+class Imports(
+    private val context: Context, private val library: Library, private val settings: Settings,
+    private val scope: CoroutineScope, private val say: (String) -> Unit,
+) {
     /** Whether a file is being brought in right now. */
     val running = MutableStateFlow(false)
 
-    /** Why a file could not be brought in; the screen shows it and sets it back to null. */
-    val problem = MutableStateFlow<String?>(null)
 
     /** A file chosen from the phone stays where it is: we are allowed to keep reading it. */
     fun choose(uri: Uri, onReady: (String) -> Unit) = bring(onReady) { id ->
@@ -36,6 +37,16 @@ class Imports(private val context: Context, private val library: Library, privat
 
     /** A file from another app is copied, because its permission ends with this visit. */
     fun copy(uri: Uri, onReady: (String) -> Unit) = bring(onReady) { copyOf(it, uri) to uri }
+
+    /** Gives back the permission to read a file when no meeting needs it any more; Android grants only so many. */
+    fun letGo(audio: String) {
+        if (library.meetings.value.orEmpty().any { it.audio == audio }) return
+        try {
+            context.contentResolver.releasePersistableUriPermission(Uri.parse(audio), Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        } catch (e: SecurityException) {
+            // It was a copy of ours, or the phone took the permission back before.
+        }
+    }
 
     private fun bring(onReady: (String) -> Unit, fetch: (id: String) -> Pair<Uri, Uri>) {
         scope.launch {
@@ -56,7 +67,7 @@ class Imports(private val context: Context, private val library: Library, privat
                 withContext(Dispatchers.Main) { onReady(id) }
             } catch (e: Exception) {
                 library.folder(id).deleteRecursively()
-                problem.value = "این فایل باز نشد؛ شاید اجازهٔ خواندنش نیست یا جای خالی گوشی کم است."
+                say("این فایل باز نشد؛ شاید اجازهٔ خواندنش نیست یا جای خالی گوشی کم است.")
             } finally {
                 running.value = false
             }
