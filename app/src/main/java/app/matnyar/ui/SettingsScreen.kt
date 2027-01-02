@@ -192,7 +192,7 @@ private fun Corrections(app: App, onDismiss: () -> Unit) {
 private class Part(val name: String, val use: String, val licence: String)
 
 private val PARTS = listOf(
-    Part("Shenava Koochik v1.0", "مدل تبدیل گفتار فارسی به متن، Apache-2.0", "apache-2.0"),
+    Part("Shenava Koochik v1.0", "مدل تبدیل گفتار فارسی به متن، کار Reza2kn، این‌جا فشرده‌شده به ۸ بیت، Apache-2.0", "apache-2.0"),
     Part("sherpa-onnx", "کتابخانهٔ اجرای مدل‌ها، Apache-2.0", "apache-2.0"),
     Part("ONNX Runtime", "کتابخانهٔ اجرای مدل‌ها، MIT", "onnxruntime"),
     Part("pyannote segmentation 3.0", "مدل پیدا کردن زمان حرف زدن هر نفر، MIT", "pyannote"),

@@ -30,11 +30,11 @@ for download in "${downloads[@]}"; do wait "$download"; done # stops at the firs
 
 # What ends up inside the app must be exactly what was tested.
 sha256sum -c --quiet <<END
-2c4036266c9bad13a60fb27ce88e6fe69b4847131912105b13e864d7bed3b526  app/libs/sherpa-onnx.aar
+1a0408dd0b315e20c2f7a340476c56e5581e923f44e0dc38e9f7750640905efc  app/libs/sherpa-onnx.aar
 6a564b5541920ce1c37bbc91d22e4b3a6838648b9b327eb88997e8db1f90950d  $fetched/speech.onnx
 8e192963f6e666dfa5721e5cbd4710bc1ef592460a45f08cefc94b2db16a6954  $models/koochik-1.0-tokens.txt
-cbc655c4bead88b20d4b229b84db6084631a1699170d3c8c5ea38bfa3e5ccf53  $fetched/segmentation.tar.bz2
-00eddc01af58afef93d870df1138e41711619b4b7c1c505b48106ee003daa833  $models/voices.onnx
+24615ee884c897d9d2ba09bb4d30da6bb1b15e685065962db5b02e76e4996488  $fetched/segmentation.tar.bz2
+0be5daa2973ccf935ff75016ac908e78a2b8bba6b0d92a4d51474a6f4e767704  $models/voices.onnx
 END
 
 tar xjf $fetched/segmentation.tar.bz2 -C $fetched
