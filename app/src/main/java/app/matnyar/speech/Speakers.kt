@@ -110,9 +110,9 @@ private fun soundOf(extractor: SpeakerEmbeddingExtractor, samples: FloatArray, s
 /** Puts together the voices that belong to one person, most similar ones first. */
 fun samePeople(voices: List<Voice>, people: Int?): List<List<Voice>> {
     class Person(voice: Voice) {
-        val voices = mutableListOf(voice)
+        val own = mutableListOf(voice) // not "voices": within this class that would still mean all of them
         val sound = FloatArray(voice.sound.size) { voice.sound[it] * minOf(voice.seconds, SAMPLE.toFloat()) }
-        val seconds get() = voices.sumOf { it.seconds.toDouble() }
+        val seconds get() = own.sumOf { it.seconds.toDouble() }
         fun distance(other: FloatArray) = 1 - dot(sound, other) / sqrt(dot(sound, sound) * dot(other, other))
     }
     val all = voices.sumOf { it.seconds.toDouble() }.toFloat()
@@ -132,15 +132,15 @@ fun samePeople(voices: List<Voice>, people: Int?): List<List<Voice>> {
         }
         if (best > SAME) break
         val (kept, other) = persons[pair.first] to persons.removeAt(pair.second)
-        kept.voices += other.voices
+        kept.own += other.own
         for (i in kept.sound.indices) kept.sound[i] += other.sound[i]
     }
     // Too many are left? Those who say most are the people. Joining the most similar ones instead would
     // make one person out of two, and leave a noise as the other.
     persons.sortByDescending { it.seconds }
     val real = persons.take(people ?: maxOf(1, persons.count { it.seconds >= RARE * all }))
-    for (voice in voices - real.flatMap { it.voices }.toSet()) real.minBy { it.distance(voice.sound) }.voices += voice
-    return real.map { it.voices }
+    for (voice in voices - real.flatMap { it.own }.toSet()) real.minBy { it.distance(voice.sound) }.own += voice
+    return real.map { it.own }
 }
 
 private fun dot(a: FloatArray, b: FloatArray): Float {

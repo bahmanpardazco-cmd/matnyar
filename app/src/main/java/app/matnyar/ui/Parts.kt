@@ -163,6 +163,7 @@ fun WorkBar(progress: Progress?, modifier: Modifier = Modifier) = Column(modifie
         }.fa(),
         style = MaterialTheme.typography.bodySmall,
     )
-    if (progress != null && percent >= 0) LinearProgressIndicator({ percent / 100f }, Modifier.fillMaxWidth())
+    // The dot that marks the end would stand at the beginning, as Material ignores that we go from right to left.
+    if (progress != null && percent >= 0) LinearProgressIndicator({ percent / 100f }, Modifier.fillMaxWidth(), drawStopIndicator = {})
     else LinearProgressIndicator(Modifier.fillMaxWidth())
 }

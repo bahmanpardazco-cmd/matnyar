@@ -20,6 +20,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
@@ -83,11 +84,14 @@ private fun text(size: Int, line: Int, weight: FontWeight = FontWeight.Normal) =
     textDirection = TextDirection.ContentOrRtl,
 )
 
+/** Names stand on the right even when they are in Latin letters, as file names often are. */
+private fun TextStyle.ofTitles() = copy(textAlign = TextAlign.Right)
+
 private val Type = Typography(
     headlineSmall = text(23, 36, FontWeight.Bold),
-    titleLarge = text(20, 32, FontWeight.Bold),
-    titleMedium = text(16, 27, FontWeight.Medium),
-    titleSmall = text(14, 24, FontWeight.Medium),
+    titleLarge = text(20, 32, FontWeight.Bold).ofTitles(),
+    titleMedium = text(16, 27, FontWeight.Medium).ofTitles(),
+    titleSmall = text(14, 24, FontWeight.Medium).ofTitles(),
     bodyLarge = text(16, 30),
     bodyMedium = text(14, 25),
     bodySmall = text(12, 21),

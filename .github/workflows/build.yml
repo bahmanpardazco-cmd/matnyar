@@ -2,6 +2,7 @@ name: Build APK
 on:
   push:
     branches: [main, beta, v2] # main: a release for everybody; beta: one to try out first
+    paths-ignore: ['**.md', 'docs/**'] # words about the app are not a new version of it
   pull_request:
   workflow_dispatch:
 concurrency:
@@ -13,8 +14,21 @@ defaults:
   run:
     shell: bash # fails when any part of a pipe fails
 jobs:
-  test:
-    name: Check the code
+  parts:
+    name: Test the parts
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/prepare
+      - run: mkdir -p seen && gradle :app:testReleaseUnitTest 2>&1 | tee seen/parts.txt
+      - if: always()
+        run: cp -r app/build/reports/tests/testReleaseUnitTest/classes seen/unit 2>/dev/null || true
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with: { name: seen-parts, path: seen }
+  build:
+    name: Build for the emulator
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -22,15 +36,11 @@ jobs:
       - uses: ./.github/actions/prepare
       - name: Make the test recordings
         run: mkdir -p seen && bash scripts/test-recordings.sh 2>&1 | tee seen/recordings.txt
-      - name: Test the parts and build for the emulator
-        run: |
-          gradle :app:testReleaseUnitTest :app:assembleRelease :e2e:assembleDebug -Pabis=x86_64 --continue 2>&1 | tee seen/build.txt
+      - run: gradle :app:assembleRelease :e2e:assembleDebug -Pabis=x86_64 2>&1 | tee seen/build.txt
       - name: Collect the apps
         run: |
           mkdir apps
           cp app/build/outputs/apk/release/app-release.apk e2e/build/outputs/apk/debug/e2e-debug.apk apps
-      - if: always()
-        run: cp -r app/build/reports/tests/testReleaseUnitTest/classes seen/unit 2>/dev/null || true
       - if: always()
         uses: actions/upload-artifact@v6
         with: { name: seen-build, path: seen }
@@ -38,7 +48,7 @@ jobs:
         with: { name: apps, path: apps, compression-level: 0 }
   phone:
     name: Use the app on Android (API ${{ matrix.api }}, ${{ matrix.share }})
-    needs: test
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -72,7 +82,7 @@ jobs:
   # The only job that sees the signing key. It runs nothing but the build itself.
   release:
     name: Sign and publish
-    needs: [test, phone]
+    needs: [parts, phone]
     if: github.event_name == 'push' && github.ref_name != 'v2'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -109,7 +119,7 @@ jobs:
             --title "اپ صورت جلسه ${TAG#v}${trial:+ (آزمایشی)}" --notes-file NEWS.md
   # Only while version 2 is being made: shows the results on a branch of their own.
   report:
-    needs: [test, phone]
+    needs: [parts, build, phone]
     if: always() && github.event_name == 'push' && github.ref_name == 'v2'
     runs-on: ubuntu-latest
     permissions: { contents: write }
@@ -125,6 +135,8 @@ jobs:
              i=0; for f in Download/*.docx; do [ -e "$f" ] && cp "$f" "word$((i++)).docx" && soffice --headless --convert-to pdf "word$((i-1)).docx" > /dev/null; done
              i=0; for f in Download/*.pdf; do [ -e "$f" ] && cp "$f" "app$((i++)).pdf"; done
              for f in *.pdf; do [ -e "$f" ] && pdftotext -layout "$f" && pdftoppm -r 70 -png "$f" "${f%.pdf}"; done
+             p=shots/aFileBecomesTextAndMinutes
+             [ -e $p-3-part.png ] && montage $p-3-part.png $p-6-text.png $p-12-form.png $p-14-export.png -resize 400x -tile 4x -geometry +8+8 -background white -quality 88 readme.jpg
              for t in $(ls shots | sed 's/-.*//' | sort -u); do
                montage $(ls -v shots/$t-*.png) -resize 360x -tile 5x -geometry +6+6 -background '#888' -quality 82 "$t.jpg"
              done

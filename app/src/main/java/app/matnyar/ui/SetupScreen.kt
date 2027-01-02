@@ -66,6 +66,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -138,17 +139,24 @@ fun SetupScreen(app: App, meeting: Meeting, back: () -> Unit) {
 
     // Opened once more for a recording that already has a text: nothing of it is lost until the new one is written.
     val again = meeting.lines.isNotEmpty()
-    val leave = { if (again) app.library.update(meeting.id) { app.library.interrupted(this, "") } else back() }
-    BackHandler(again) { leave() }
+    fun chosen() = meeting.copy(
+        title = title.trim().ifEmpty { meeting.title }, seconds = seconds, from = from,
+        to = if (to >= seconds) 0f else to, mode = mode, split = split, people = people,
+    )
+    val leave: () -> Unit = {
+        if (again) app.library.update(meeting.id) { app.library.interrupted(this, "") }
+        else {
+            app.library.update(meeting.id) { chosen() } // to go on with it later
+            back()
+        }
+    }
+    BackHandler(onBack = leave)
 
     fun begin() {
         player.pause()
         app.settings.mode = mode
         app.settings.split = split
-        val ready = meeting.copy(
-            title = title.trim().ifEmpty { meeting.title }, seconds = seconds, from = from,
-            to = if (to >= seconds) 0f else to, mode = mode, split = split, people = people,
-        )
+        val ready = chosen()
         app.library.forget(meeting.id)
         app.library.update(meeting.id) { ready }
         WorkService.start(app, ready, Task.TRANSCRIBE)
@@ -191,7 +199,10 @@ fun SetupScreen(app: App, meeting: Meeting, back: () -> Unit) {
             Modifier.padding(inside).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("نام جلسه") }, singleLine = true)
+            OutlinedTextField(
+                title, { title = it }, Modifier.fillMaxWidth(), label = { Text("نام جلسه") }, singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Right),
+            )
             PartPicker(player, rememberBars(meeting.audio), seconds, from, end) { newFrom, newTo ->
                 from = newFrom
                 to = newTo

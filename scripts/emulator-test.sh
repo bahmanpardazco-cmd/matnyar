@@ -4,6 +4,14 @@
 set -uo pipefail
 out=seen/android-$1
 mkdir -p "$out"
+if [ "$1" = 24 ]; then
+  # The oldest Android also speaks Persian, like the phones of most users: that changes how numbers are written.
+  adb root && adb wait-for-device
+  adb shell 'setprop persist.sys.locale fa-IR; setprop sys.boot_completed 0; setprop ctl.restart zygote'
+  timeout 180 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+  adb shell input keyevent 82
+  adb shell getprop persist.sys.locale
+fi
 adb install -r apps/app-release.apk && adb install -r apps/e2e-debug.apk || exit 1
 adb shell mkdir -p /data/local/tmp/shots
 adb logcat -c

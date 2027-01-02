@@ -302,6 +302,57 @@ class AppTest {
         see("صدای جلسه را به متن")
     }
 
+    /** Many people set their phone to large letters. Every button must still be there; the pictures show the rest. */
+    @Test fun largeLettersFit() {
+        shell("settings put system font_scale 1.5")
+        try {
+            open()
+            see("صدای جلسه را به متن")
+            shot("1-welcome")
+            share("voice.ogg", "audio/ogg")
+            see("کل صدا تبدیل می‌شود")
+            shot("2-setup")
+            scrollTo(By.text("۱۰"))
+            shot("3-speakers")
+            begin()
+            see(By.desc("گزینه‌های این سطر"), LONG_WORK).click()
+            shot("4-line")
+            scrollTo(By.text("تصمیم")).click()
+            tap("صورت‌جلسه")
+            see("موضوع جلسه")
+            shot("5-form")
+            scrollTo(By.text("خروجی Word و PDF")).click()
+            see("با چه قالبی؟")
+            shot("6-export")
+            tap("PDF")
+            see("ذخیره در گوشی")
+            device.pressBack()
+            device.pressBack()
+            see("صورت‌جلسه دارد")
+            shot("7-home")
+            tapIcon("تنظیمات")
+            see("ظاهر")
+            shot("8-settings")
+        } finally {
+            shell("settings put system font_scale 1.0")
+        }
+    }
+
+    /** What was chosen for a recording is still there when the work starts another day. */
+    @Test fun choicesAreKept() {
+        share("voice.ogg", "audio/ogg")
+        see("کل صدا تبدیل می‌شود")
+        write(0, "جلسهٔ فردا")
+        scrollTo(By.text("۳")).click()
+        device.pressBack()
+        see("آمادهٔ شروع")
+        shell("am force-stop $APP")
+        open()
+        tap("جلسهٔ فردا")
+        see("کل صدا تبدیل می‌شود")
+        assertTrue(scrollTo(By.text("۳")).let { chip -> generateSequence(chip) { it.parent }.take(3).any { it.isSelected || it.isChecked } })
+    }
+
     @Test fun settingsAreKept() {
         open()
         tapIcon("تنظیمات")
@@ -329,8 +380,13 @@ class AppTest {
         context.assets.open("talk.m4a").use { input -> context.contentResolver.openOutputStream(uri)!!.use { input.copyTo(it) } }
         open()
         tap("انتخاب فایل")
+        val picked = By.textStartsWith("picked-")
+        if (find(picked, 5) == null) { // not among the recent files
+            tapIcon("Show roots")
+            tap("Downloads")
+        }
         shot("1-picker")
-        see(By.textStartsWith("picked-")).click()
+        see(picked).click()
         see("آماده‌سازی")
         see("کل صدا تبدیل می‌شود")
         // The permission to read the file must outlive the app.
