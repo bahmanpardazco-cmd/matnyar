@@ -1,0 +1,3 @@
+26530589 24660779 models/emb/wespeaker_en_voxceleb_resnet34_LM.onnx
+1540506 1182018 models/seg/sherpa-onnx-pyannote-segmentation-3-0/model.int8.onnx
+5992913 5533455 models/seg/sherpa-onnx-pyannote-segmentation-3-0/model.onnx

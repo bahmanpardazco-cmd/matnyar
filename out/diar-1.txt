@@ -1,0 +1,80 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+video: 14 recordings, 55 min, speakers [4, 7, 17, 1, 2, 2, 5, 6, 2, 2, 5, 6, 8, 5], with 10 s or more [4, 5, 8, 1, 2, 2, 5, 6, 2, 2, 4, 3, 6, 4]
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 one step 0.8                       DER   3.78  count off by  11 [4, 7, 12, 1, 2, 2, 5, 6, 2, 2, 4, 5, 8, 3] speed 0.029
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 one step known                     DER   5.40  count off by   0 [4, 5, 8, 1, 2, 2, 5, 6, 2, 2, 4, 3, 6, 4] speed 0.029
+  groups [5, 7, 16, 1, 2, 2, 8, 6, 6, 2, 4, 7, 9, 6]
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.5 0.3 least 0          DER   3.67  count off by  21 [5, 7, 15, 1, 2, 2, 7, 6, 5, 2, 4, 6, 8, 5] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.5 0.4 least 0          DER   3.56  count off by  14 [4, 7, 14, 1, 2, 2, 6, 6, 2, 2, 4, 5, 8, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.5 0.5 least 0          DER   3.56  count off by  14 [4, 7, 14, 1, 2, 2, 6, 6, 2, 2, 4, 5, 8, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.5 0.6 least 0          DER   8.69  count off by  14 [3, 7, 12, 1, 2, 2, 6, 6, 1, 2, 4, 4, 8, 2] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.5 0.7 least 0          DER   9.87  count off by  12 [3, 7, 10, 1, 2, 2, 5, 5, 1, 2, 4, 4, 8, 2] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.5 known least 0        DER   6.56  count off by   0 [4, 5, 8, 1, 2, 2, 5, 6, 2, 2, 4, 3, 6, 4] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.5 0.3 least 3          DER   3.61  count off by  16 [5, 6, 13, 1, 2, 2, 7, 6, 4, 2, 4, 6, 7, 5] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.5 0.4 least 3          DER   3.58  count off by  10 [4, 6, 12, 1, 2, 2, 6, 6, 2, 2, 4, 5, 7, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.5 0.5 least 3          DER   3.58  count off by  10 [4, 6, 12, 1, 2, 2, 6, 6, 2, 2, 4, 5, 7, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.5 0.6 least 3          DER   8.70  count off by  10 [3, 6, 10, 1, 2, 2, 6, 6, 1, 2, 4, 4, 7, 2] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.5 0.7 least 3          DER   9.89  count off by   9 [3, 6, 9, 1, 2, 2, 5, 5, 1, 2, 4, 4, 7, 2] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.5 known least 3        DER   6.13  count off by   0 [4, 5, 8, 1, 2, 2, 5, 6, 2, 2, 4, 3, 6, 4] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.5 0.3 least 8          DER   4.30  count off by   5 [4, 5, 9, 1, 2, 2, 5, 6, 2, 2, 4, 5, 7, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.5 0.4 least 8          DER   4.30  count off by   5 [4, 5, 9, 1, 2, 2, 5, 6, 2, 2, 4, 5, 7, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.5 0.5 least 8          DER   4.30  count off by   5 [4, 5, 9, 1, 2, 2, 5, 6, 2, 2, 4, 5, 7, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.5 0.6 least 8          DER   5.39  count off by   4 [3, 5, 8, 1, 2, 2, 5, 6, 2, 2, 4, 4, 7, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.5 0.7 least 8          DER   6.45  count off by   6 [3, 5, 8, 1, 2, 2, 5, 5, 2, 2, 4, 4, 7, 2] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.5 known least 8        DER   5.23  count off by   0 [4, 5, 8, 1, 2, 2, 5, 6, 2, 2, 4, 3, 6, 4] speed 0.033
+  groups [5, 7, 13, 1, 2, 2, 5, 6, 3, 2, 4, 6, 8, 5]
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.6 0.3 least 0          DER   3.67  count off by  13 [5, 7, 13, 1, 2, 2, 5, 6, 2, 2, 4, 5, 8, 5] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.6 0.4 least 0          DER   3.67  count off by  12 [4, 7, 13, 1, 2, 2, 5, 6, 2, 2, 4, 5, 8, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.6 0.5 least 0          DER   3.70  count off by  11 [4, 7, 12, 1, 2, 2, 5, 6, 2, 2, 4, 5, 8, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.6 0.6 least 0          DER   4.92  count off by  11 [3, 7, 11, 1, 2, 2, 5, 6, 2, 2, 4, 4, 8, 2] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.6 0.7 least 0          DER   9.91  count off by  11 [3, 7, 9, 1, 2, 2, 5, 5, 1, 2, 4, 4, 8, 2] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.6 known least 0        DER   6.90  count off by   0 [4, 5, 8, 1, 2, 2, 5, 6, 2, 2, 4, 3, 6, 4] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.6 0.3 least 3          DER   3.69  count off by  10 [5, 6, 12, 1, 2, 2, 5, 6, 2, 2, 4, 5, 7, 5] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.6 0.4 least 3          DER   3.69  count off by   9 [4, 6, 12, 1, 2, 2, 5, 6, 2, 2, 4, 5, 7, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.6 0.5 least 3          DER   3.72  count off by   8 [4, 6, 11, 1, 2, 2, 5, 6, 2, 2, 4, 5, 7, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.6 0.6 least 3          DER   4.94  count off by   8 [3, 6, 10, 1, 2, 2, 5, 6, 2, 2, 4, 4, 7, 2] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.6 0.7 least 3          DER   9.93  count off by   9 [3, 6, 9, 1, 2, 2, 5, 5, 1, 2, 4, 4, 7, 2] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.6 known least 3        DER   6.17  count off by   0 [4, 5, 8, 1, 2, 2, 5, 6, 2, 2, 4, 3, 6, 4] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.6 0.3 least 8          DER   4.22  count off by   4 [4, 5, 9, 1, 2, 2, 5, 6, 2, 2, 4, 5, 7, 4] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.6 0.4 least 8          DER   4.37  count off by   5 [4, 5, 9, 1, 2, 2, 5, 6, 2, 2, 4, 5, 7, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.6 0.5 least 8          DER   4.40  count off by   4 [4, 5, 8, 1, 2, 2, 5, 6, 2, 2, 4, 5, 7, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.6 0.6 least 8          DER   5.49  count off by   5 [3, 5, 8, 1, 2, 2, 5, 6, 2, 2, 4, 4, 7, 2] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.6 0.7 least 8          DER  10.25  count off by   7 [3, 5, 8, 1, 2, 2, 5, 5, 1, 2, 4, 4, 7, 2] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.6 known least 8        DER   5.23  count off by   0 [4, 5, 8, 1, 2, 2, 5, 6, 2, 2, 4, 3, 6, 4] speed 0.033
+  groups [4, 7, 12, 1, 2, 2, 5, 6, 2, 2, 4, 5, 8, 4]
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.7 0.3 least 0          DER   3.62  count off by  10 [4, 7, 12, 1, 2, 2, 5, 6, 2, 2, 4, 5, 8, 4] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.7 0.4 least 0          DER   3.77  count off by  11 [4, 7, 12, 1, 2, 2, 5, 6, 2, 2, 4, 5, 8, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.7 0.5 least 0          DER   3.80  count off by  10 [4, 7, 11, 1, 2, 2, 5, 6, 2, 2, 4, 5, 8, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.7 0.6 least 0          DER   4.58  count off by  12 [3, 7, 11, 1, 2, 2, 5, 6, 2, 2, 4, 5, 8, 2] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.7 0.7 least 0          DER   9.91  count off by  11 [3, 7, 9, 1, 2, 2, 5, 5, 1, 2, 4, 4, 8, 2] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.7 known least 0        DER   6.82  count off by   0 [4, 5, 8, 1, 2, 2, 5, 6, 2, 2, 4, 3, 6, 4] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.7 0.3 least 3          DER   3.64  count off by   7 [4, 6, 11, 1, 2, 2, 5, 6, 2, 2, 4, 5, 7, 4] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.7 0.4 least 3          DER   3.79  count off by   8 [4, 6, 11, 1, 2, 2, 5, 6, 2, 2, 4, 5, 7, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.7 0.5 least 3          DER   3.82  count off by   7 [4, 6, 10, 1, 2, 2, 5, 6, 2, 2, 4, 5, 7, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.7 0.6 least 3          DER   4.60  count off by   9 [3, 6, 10, 1, 2, 2, 5, 6, 2, 2, 4, 5, 7, 2] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.7 0.7 least 3          DER   9.93  count off by   9 [3, 6, 9, 1, 2, 2, 5, 5, 1, 2, 4, 4, 7, 2] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.7 known least 3        DER   6.09  count off by   0 [4, 5, 8, 1, 2, 2, 5, 6, 2, 2, 4, 3, 6, 4] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.7 0.3 least 8          DER   4.20  count off by   4 [4, 5, 9, 1, 2, 2, 5, 6, 2, 2, 4, 5, 7, 4] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.7 0.4 least 8          DER   4.34  count off by   5 [4, 5, 9, 1, 2, 2, 5, 6, 2, 2, 4, 5, 7, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.7 0.5 least 8          DER   4.37  count off by   4 [4, 5, 8, 1, 2, 2, 5, 6, 2, 2, 4, 5, 7, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.7 0.6 least 8          DER   5.15  count off by   6 [3, 5, 8, 1, 2, 2, 5, 6, 2, 2, 4, 5, 7, 2] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.7 0.7 least 8          DER  10.25  count off by   7 [3, 5, 8, 1, 2, 2, 5, 5, 1, 2, 4, 4, 7, 2] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.7 known least 8        DER   5.27  count off by   0 [4, 5, 8, 1, 2, 2, 5, 6, 2, 2, 4, 3, 6, 4] speed 0.033
+  groups [4, 7, 12, 1, 2, 2, 5, 6, 2, 2, 4, 5, 8, 3]
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.8 0.3 least 0          DER   3.78  count off by  11 [4, 7, 12, 1, 2, 2, 5, 6, 2, 2, 4, 5, 8, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.8 0.4 least 0          DER   3.78  count off by  11 [4, 7, 12, 1, 2, 2, 5, 6, 2, 2, 4, 5, 8, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.8 0.5 least 0          DER   3.81  count off by  10 [4, 7, 11, 1, 2, 2, 5, 6, 2, 2, 4, 5, 8, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.8 0.6 least 0          DER   4.48  count off by  11 [3, 7, 11, 1, 2, 2, 5, 6, 2, 2, 4, 5, 8, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.8 0.7 least 0          DER   9.95  count off by  11 [3, 7, 9, 1, 2, 2, 5, 5, 1, 2, 4, 4, 8, 2] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.8 known least 0        DER   6.98  count off by   1 [4, 5, 8, 1, 2, 2, 5, 6, 2, 2, 4, 3, 6, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.8 0.3 least 3          DER   3.80  count off by   8 [4, 6, 11, 1, 2, 2, 5, 6, 2, 2, 4, 5, 7, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.8 0.4 least 3          DER   3.80  count off by   8 [4, 6, 11, 1, 2, 2, 5, 6, 2, 2, 4, 5, 7, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.8 0.5 least 3          DER   3.83  count off by   7 [4, 6, 10, 1, 2, 2, 5, 6, 2, 2, 4, 5, 7, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.8 0.6 least 3          DER   4.49  count off by   8 [3, 6, 10, 1, 2, 2, 5, 6, 2, 2, 4, 5, 7, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.8 0.7 least 3          DER   9.97  count off by   9 [3, 6, 9, 1, 2, 2, 5, 5, 1, 2, 4, 4, 7, 2] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.8 known least 3        DER   6.25  count off by   1 [4, 5, 8, 1, 2, 2, 5, 6, 2, 2, 4, 3, 6, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.8 0.3 least 8          DER   4.35  count off by   5 [4, 5, 9, 1, 2, 2, 5, 6, 2, 2, 4, 5, 7, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.8 0.4 least 8          DER   4.35  count off by   5 [4, 5, 9, 1, 2, 2, 5, 6, 2, 2, 4, 5, 7, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.8 0.5 least 8          DER   4.38  count off by   4 [4, 5, 8, 1, 2, 2, 5, 6, 2, 2, 4, 5, 7, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.8 0.6 least 8          DER   5.05  count off by   5 [3, 5, 8, 1, 2, 2, 5, 6, 2, 2, 4, 5, 7, 3] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.8 0.7 least 8          DER  10.29  count off by   7 [3, 5, 8, 1, 2, 2, 5, 5, 1, 2, 4, 4, 7, 2] speed 0.033
+RESULT video    wespeaker_en_voxceleb_CAM++_LM shift 0.5  block 20.0 two steps 0.8 known least 8        DER   5.43  count off by   1 [4, 5, 8, 1, 2, 2, 5, 6, 2, 2, 4, 3, 6, 3] speed 0.033

@@ -1,0 +1,9 @@
+-rw-r--r-- 1 runner runner      1970 Aug  7 08:09 models/int8/sherpa-onnx-nemo-ctc-fa-shenava-koochik-v1.0-non-streaming-int8-2026-06-26/README.md
+-rw-r--r-- 1 runner runner      6435 Aug  7 08:09 models/int8/sherpa-onnx-nemo-ctc-fa-shenava-koochik-v1.0-non-streaming-int8-2026-06-26/convert.py
+-rw-r--r-- 1 runner runner 131886784 Aug  7 08:09 models/int8/sherpa-onnx-nemo-ctc-fa-shenava-koochik-v1.0-non-streaming-int8-2026-06-26/model.int8.onnx
+-rw-r--r-- 1 runner runner      6341 Aug  7 08:09 models/int8/sherpa-onnx-nemo-ctc-fa-shenava-koochik-v1.0-non-streaming-int8-2026-06-26/test.py
+-rw-r--r-- 1 runner runner    462992 Aug  7 08:09 models/int8/sherpa-onnx-nemo-ctc-fa-shenava-koochik-v1.0-non-streaming-int8-2026-06-26/test_wavs/0.wav
+-rw-r--r-- 1 runner runner     81238 Aug  7 08:09 models/int8/sherpa-onnx-nemo-ctc-fa-shenava-koochik-v1.0-non-streaming-int8-2026-06-26/test_wavs/1.wav
+-rw-r--r-- 1 runner runner     12236 Aug  7 08:09 models/int8/sherpa-onnx-nemo-ctc-fa-shenava-koochik-v1.0-non-streaming-int8-2026-06-26/tokens.txt
+96986936 models/int8/sherpa-onnx-nemo-ctc-fa-shenava-koochik-v1.0-non-streaming-int8-2026-06-26/model.int8.onnx gzip
+88004352 models/int8/sherpa-onnx-nemo-ctc-fa-shenava-koochik-v1.0-non-streaming-int8-2026-06-26/model.int8.onnx xz
