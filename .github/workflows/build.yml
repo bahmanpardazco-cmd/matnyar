@@ -1,7 +1,8 @@
 name: Build APK
 on:
   push:
-    branches: [main, v2]
+    branches: [main, beta, v2] # main: a release for everybody; beta: one to try out first
+  pull_request:
   workflow_dispatch:
 concurrency:
   group: ${{ github.ref }}
@@ -69,10 +70,47 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v6
         with: { name: "seen-${{ matrix.api }}", path: seen }
+  # The only job that sees the signing key. It runs nothing but the build itself.
+  release:
+    name: Sign and publish
+    needs: [test, phone]
+    if: github.event_name == 'push' && github.ref_name != 'v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/prepare
+      - name: Restore the signing key
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          [ -n "$SIGNING_KEY" ] || { echo "::error::The SIGNING_KEY secret is missing"; exit 1; }
+          echo "$SIGNING_KEY" | base64 -d > "$RUNNER_TEMP/signing.p12"
+      - name: Build for phones
+        env:
+          SIGNING_KEY_FILE: ${{ runner.temp }}/signing.p12
+        run: |
+          gradle :app:assembleRelease
+          mv app/build/outputs/apk/release/app-release.apk soorat-jalase.apk
+          rm "$SIGNING_KEY_FILE"
+      - name: Check the signature
+        run: | # an app file with another key would not install over earlier versions
+          "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" verify --print-certs soorat-jalase.apk \
+            | tee /dev/stderr | grep -q cb8b03ef24ec179e68431d00a4bfa45d81b62bcb866a086f38f3811e97654df3
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v2.0.${{ github.run_number }}
+        run: |
+          trial=(); [ "$GITHUB_REF_NAME" = main ] || trial=(--prerelease)
+          gh release create "$TAG" soorat-jalase.apk --target "$GITHUB_SHA" "${trial[@]}" \
+            --title "اپ صورت جلسه ${TAG#v}${trial:+ (آزمایشی)}" --notes-file NEWS.md
   # Only while version 2 is being made: shows the results on a branch of their own.
   report:
     needs: [test, phone]
-    if: always() && github.ref == 'refs/heads/v2'
+    if: always() && github.event_name == 'push' && github.ref_name == 'v2'
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:

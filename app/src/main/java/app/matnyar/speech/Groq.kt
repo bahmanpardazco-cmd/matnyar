@@ -1,5 +1,6 @@
 package app.matnyar.speech
 
+import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -51,6 +52,8 @@ class Groq(
                 throw e
             } catch (e: IOException) {
                 PAUSES.getOrNull(faults++) ?: throw Refusal("اتصال به اینترنت یا به سرویس Groq برقرار نشد.")
+            } catch (e: JSONException) { // cut off, or a page that the network put in between
+                PAUSES.getOrNull(faults++) ?: throw Refusal("به‌جای پاسخ Groq چیز دیگری رسید؛ اتصال اینترنت را بررسی کنید.")
             } finally {
                 c.disconnect()
             }

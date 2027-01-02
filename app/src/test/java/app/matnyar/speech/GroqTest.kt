@@ -3,7 +3,7 @@ package app.matnyar.speech
 import java.util.concurrent.CancellationException
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
-import okhttp3.mockwebserver.SocketPolicy
+
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -46,7 +46,7 @@ class GroqTest {
     }
 
     @Test fun repeatsAfterPassingFaults() {
-        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
+        server.enqueue(answer(200, "<html>Please log in to this network</html>"))
         server.enqueue(answer(503))
         server.enqueue(answer(200))
         ask()
@@ -56,6 +56,13 @@ class GroqTest {
     @Test fun givesUpAfterSeveralFaults() {
         repeat(4) { server.enqueue(answer(500)) }
         refusal()
+        assertEquals(listOf(2, 8, 20), waits)
+    }
+
+    @Test fun saysWhenThereIsNoConnection() {
+        groq // needs the address while the server still runs
+        server.shutdown()
+        assertTrue(refusal().contains("اینترنت"))
         assertEquals(listOf(2, 8, 20), waits)
     }
 

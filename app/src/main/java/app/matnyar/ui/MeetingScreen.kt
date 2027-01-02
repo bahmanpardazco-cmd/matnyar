@@ -40,7 +40,7 @@ import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Replay
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.TaskAlt
-import androidx.compose.material.icons.outlined.VolumeUp
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Checkbox
@@ -186,7 +186,7 @@ fun MeetingScreen(app: App, meeting: Meeting, back: () -> Unit) {
                 Choice(Icons.Outlined.Replay, "تبدیل دوباره", "با روش دیگر یا بخش دیگری از صدا") { popup = Popup.Again }
             }
             if (meeting.audio.startsWith("file:")) {
-                Choice(Icons.Outlined.VolumeUp, "اشتراک فایل صوتی") {
+                Choice(Icons.AutoMirrored.Outlined.VolumeUp, "اشتراک فایل صوتی") {
                     close()
                     shareAudio(context, app, meeting)
                 }
