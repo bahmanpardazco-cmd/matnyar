@@ -4,7 +4,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 private const val TARGET = 0.1f * 32768 // loudness the speech models are used to
-private const val MOST = 10f
+private const val MOST = 30f
 
 /**
  * Lifts quiet voices, half a second at a time, and leaves normal ones alone. People far from the

@@ -97,6 +97,7 @@ class Library(private val root: File) {
     fun interrupted(meeting: Meeting, problem: String): Meeting {
         val words = notes(meeting.id).read().first
         val unfinished = words.isNotEmpty() || meeting.lines.isEmpty()
+        if (!unfinished) forget(meeting.id)
         return meeting.copy(
             state = if (unfinished) State.STOPPED else State.DONE,
             lines = if (unfinished) toLines(words, emptyList()) else meeting.lines,

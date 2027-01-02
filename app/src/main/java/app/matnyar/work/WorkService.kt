@@ -87,6 +87,8 @@ class WorkService : Service() {
         if (!meeting.busy) return // cancelled while it was waiting
         title = meeting.title
         current.value = Progress(id, if (task == Task.MINUTES) Stage.MINUTES else Stage.PREPARE)
+        started = SystemClock.elapsedRealtime()
+        startedAt = 0
         app.library.update(id) { copy(state = State.RUNNING, problem = "") }
         // Keeps the processor awake when the screen turns off.
         val awake = (getSystemService(Context.POWER_SERVICE) as PowerManager)
@@ -118,7 +120,7 @@ class WorkService : Service() {
         }
         val soFar = current.value?.lines.orEmpty()
         val finish: Meeting.() -> Meeting = outcome ?: {
-            if (task == Task.TRANSCRIBE) copy(state = State.STOPPED, lines = soFar) else copy(state = State.DONE)
+            if (task == Task.TRANSCRIBE) copy(state = State.STOPPED, lines = soFar.ifEmpty { lines }) else copy(state = State.DONE)
         }
         app.library.update(id) { finish().copy(problem = problem) }
         current.value = null
@@ -128,7 +130,7 @@ class WorkService : Service() {
 
     private fun check() {
         val id = current.value?.id ?: return
-        if (id in cancelled) throw CancellationException()
+        if (cancelled.containsKey(id)) throw CancellationException()
     }
 
     private fun report(stage: Stage, percent: Int, lines: List<Line>?) {
@@ -143,7 +145,7 @@ class WorkService : Service() {
         val spent = (now - started) / 1000f
         val done = percent - startedAt
         val left = if (done >= 3 && spent > 3) (spent * (100 - percent) / done).toInt() else null
-        current.value = Progress(old.id, stage, percent, left, lines ?: old.lines, old.id in cancelled)
+        current.value = Progress(old.id, stage, percent, left, lines ?: old.lines, cancelled.containsKey(old.id))
         if (now - lastNotice > 1000) { // Android drops notices that come more often
             lastNotice = now
             app.notices.update(app.notices.working(title, current.value))

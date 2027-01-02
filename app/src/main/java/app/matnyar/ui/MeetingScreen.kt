@@ -124,7 +124,7 @@ private sealed interface Popup {
 
 /** The text of a meeting and its minutes, with the recording at hand. */
 @Composable
-fun MeetingScreen(app: App, meeting: Meeting, back: () -> Unit, settings: () -> Unit) {
+fun MeetingScreen(app: App, meeting: Meeting, back: () -> Unit) {
     val context = LocalContext.current
     val player = rememberPlayer(meeting.audio)
     val editor = remember(meeting.id) { MinutesEditor(app, meeting) }

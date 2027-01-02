@@ -83,7 +83,7 @@ fun Screens(app: App, wanted: MutableStateFlow<String?>) {
                                 if (meetings != null) back() // deleted
                             }
                             meeting.state == State.DRAFT -> SetupScreen(app, meeting, ::back)
-                            else -> MeetingScreen(app, meeting, ::back, settings = { open(SETTINGS) })
+                            else -> MeetingScreen(app, meeting, ::back)
                         }
                     }
                 }

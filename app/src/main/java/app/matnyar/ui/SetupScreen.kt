@@ -57,7 +57,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -121,7 +121,7 @@ private fun rememberBars(audio: String): FloatArray {
 @Composable
 fun SetupScreen(app: App, meeting: Meeting, back: () -> Unit) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+
     val player = rememberPlayer(meeting.audio)
     val seconds = if (player.length > 0) player.length else meeting.seconds
     var title by rememberSaveable { mutableStateOf(meeting.title) }
@@ -130,7 +130,7 @@ fun SetupScreen(app: App, meeting: Meeting, back: () -> Unit) {
     var mode by rememberSaveable { mutableStateOf(meeting.mode) }
     var split by rememberSaveable { mutableStateOf(meeting.split) }
     var people by rememberSaveable { mutableStateOf(meeting.people) }
-    var askKey by remember { mutableStateOf(false) }
+    var afterKey by remember { mutableStateOf<(() -> Unit)?>(null) } // what follows when the key has been entered
     var deleting by remember { mutableStateOf(false) }
     val end = if (to > 0) to else seconds
 
@@ -153,7 +153,7 @@ fun SetupScreen(app: App, meeting: Meeting, back: () -> Unit) {
     }
     fun start() {
         if (mode == Mode.GROQ && app.keys.load() == null) {
-            askKey = true
+            afterKey = { start() }
             return
         }
         val missing = listOfNotNull(
@@ -186,12 +186,12 @@ fun SetupScreen(app: App, meeting: Meeting, back: () -> Unit) {
                 from = newFrom
                 to = newTo
             }
-            ModePicker(app, mode, onKey = { askKey = true }) { mode = it }
+            ModePicker(app, mode, onKey = { afterKey = {} }) { mode = it }
             SpeakerPicker(split, people, { split = it }, { people = it })
             Spacer(Modifier.height(4.dp))
         }
     }
-    if (askKey) KeyQuestion(app, { scope.launch { start() } }) { askKey = false }
+    afterKey?.let { KeyQuestion(app, it) { afterKey = null } }
     if (deleting) DeleteQuestion(app, meeting) { deleting = false }
 }
 

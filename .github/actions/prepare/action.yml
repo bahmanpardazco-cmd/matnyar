@@ -15,7 +15,6 @@ runs:
           app/libs
           app/src/main/assets
           app/src/main/res/font
-          build/samples
     - if: steps.kept.outputs.cache-hit != 'true'
       shell: bash
       run: bash scripts/fetch-deps.sh

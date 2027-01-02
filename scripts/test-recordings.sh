@@ -4,8 +4,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 command -v ffmpeg > /dev/null || { sudo apt-get update -qq; sudo apt-get install -qq ffmpeg > /dev/null; }
 out=e2e/src/main/assets
-mkdir -p "$out"
-say=build/samples
+mkdir -p "$out" build
+samples=sherpa-onnx-nemo-ctc-fa-shenava-koochik-v1.0-non-streaming-int8-2026-06-26
+curl -fsSL --retry 5 "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/$samples.tar.bz2" | tar xj -C build "$samples/test_wavs"
+say=build/$samples/test_wavs
 # A second person: the same voice, deeper and slower.
 other="asetrate=16000*0.78,aresample=16000,atempo=1.15"
 ffmpeg -v error -y -i $say/0.wav -i $say/1.wav -filter_complex "

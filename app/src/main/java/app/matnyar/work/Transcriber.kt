@@ -58,26 +58,28 @@ class Transcriber(private val app: App, private val check: () -> Unit, private v
         val file = samplesOf(meeting)
         val corrections = app.corrections.all()
         val notes = app.library.notes(meeting.id)
-        val (words, heard) = notes.read().let { (words, heard) -> words.toMutableList() to heard }
+        val (before, heard) = notes.read()
+        val words = before.toMutableList()
         val lines = Pcm(file).use { pcm ->
             fun position(seconds: Float) = ((seconds - meeting.from) * SAMPLE_RATE).toLong().coerceIn(0, pcm.size)
             // Without measured times a word can only be given to a speaker by hearing each turn on its own.
             val turns = if (meeting.split && !engine.timed) turnsOf(meeting, pcm) else null
             val parts = turns?.map { position(it.start - PADDING) to position(it.end + PADDING) } ?: listOf(0L to pcm.size)
+            var from = heard
+            fun show() = reporter.report(Stage.WRITE, (from * 100 / pcm.size).toInt(), toLines(words, turns.orEmpty()))
+            show()
             for ((start, to) in parts) {
-                var from = start
+                from = maxOf(from, start) // turns can overlap, but nothing is written down twice
                 while (from < to) {
+                    check()
                     val cut = pcm.cut(from, to, engine.maxSeconds)
-                    if (cut.toFloat() / SAMPLE_RATE > heard) {
-                        check()
-                        val offset = meeting.from + from.toFloat() / SAMPLE_RATE
-                        val found = tidy(engine.recognize(lifted(pcm.read(from, cut))).map { Word(it.text, it.start + offset, it.end + offset) })
-                        val right = retime(found, applyCorrections(found.joinToString(" ") { it.text }, corrections))
-                        words += right
-                        notes.add(right, cut.toFloat() / SAMPLE_RATE)
-                        reporter.report(Stage.WRITE, (cut * 100 / pcm.size).toInt(), toLines(words, turns.orEmpty()))
-                    }
+                    val offset = meeting.from + from.toFloat() / SAMPLE_RATE
+                    val found = tidy(engine.recognize(lifted(pcm.read(from, cut))).map { Word(it.text, it.start + offset, it.end + offset) })
+                    val right = retime(found, applyCorrections(found.joinToString(" ") { it.text }, corrections))
+                    words += right
+                    notes.add(right, cut)
                     from = cut
+                    show()
                 }
             }
             toLines(words, turns ?: if (meeting.split) turnsOf(meeting, pcm) else emptyList())
@@ -87,11 +89,10 @@ class Transcriber(private val app: App, private val check: () -> Unit, private v
     }
 
     /** Tells the speakers apart again, keeping the text with all its corrections. */
-    fun splitAgain(meeting: Meeting): List<Line> {
-        val file = samplesOf(meeting)
-        val turns = Pcm(file).use { turnsOf(meeting, it) }
+    fun splitAgain(meeting: Meeting): List<Line> = try {
+        toLines(meeting.lines.flatMap { it.words }, Pcm(samplesOf(meeting)).use { turnsOf(meeting, it) })
+    } finally {
         app.library.forget(meeting.id)
-        return toLines(meeting.lines.flatMap { it.words }, turns)
     }
 
     private fun engineFor(mode: Mode): Engine = when (mode) {

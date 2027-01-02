@@ -34,7 +34,9 @@ class LibraryTest {
         val library = opened()
         library.add(Meeting("a", "", 1, "x", state = State.RUNNING))
         library.add(Meeting("b", "", 2, "x", state = State.RUNNING, lines = listOf(line))) // was writing minutes
-        library.notes("a").add(listOf(Word("سلام", 0f, 1f)), 20f)
+        library.notes("a").add(listOf(Word("سلام", 0f, 1f)), 320_000)
+        library.samples("a", 0f, 0f).writeText("x")
+        library.samples("b", 0f, 0f).writeText("x")
         library.ready()
         val (b, a) = opened().meetings.value!!
         assertEquals(State.STOPPED, a.state)
@@ -42,6 +44,9 @@ class LibraryTest {
         assertEquals(State.DONE, b.state)
         assertEquals(listOf(line), b.lines)
         assertTrue(a.problem.isNotEmpty())
+        // The raw samples are large: they stay only where there is something to go on with.
+        assertTrue(library.samples("a", 0f, 0f).exists())
+        assertFalse(library.samples("b", 0f, 0f).exists())
     }
 
     @Test fun aDamagedFileDoesNotHideTheOthers() {
@@ -56,18 +61,22 @@ class LibraryTest {
 
     @Test fun notesLeaveOutAPieceThatWasCutOff() {
         val notes = Notes(File(root, "words.txt"))
-        assertEquals(emptyList<Word>() to 0f, notes.read())
-        notes.add(listOf(Word("یک", 0.5f, 1f), Word("دو", 1f, 1.5f)), 20f)
-        notes.add(emptyList(), 40f) // twenty seconds of silence
-        File(root, "words.txt").appendText("41.0\t42.0\tسه\n")
-        assertEquals(listOf("یک", "دو") to 40f, notes.read().let { (words, heard) -> words.map { it.text } to heard })
+        assertEquals(emptyList<Word>() to 0L, notes.read())
+        val words = listOf(Word("یک", 0.5f, 1f), Word("دو", 1f, 1.5f))
+        notes.add(words, 320_000)
+        notes.add(emptyList(), 640_000) // twenty seconds of silence
+        File(root, "words.txt").appendText("\n960000\t41.0\t42.0\tسه")
+        assertEquals(words to 640_000L, notes.read())
+        val last = Word("سه", 41f, 42f)
+        notes.add(listOf(last), 960_000)
+        assertEquals(words + last to 960_000L, notes.read())
     }
 
     @Test fun forgetsOnlyTheWorkFiles() {
         val library = opened()
         library.add(Meeting("a", "", 1, "x"))
         library.ready()
-        library.notes("a").add(emptyList(), 1f)
+        library.notes("a").add(emptyList(), 1)
         library.samples("a", 0f, 0f).writeText("x")
         library.forget("a")
         assertEquals(listOf("meeting.json"), File(root, "a").list()!!.toList())

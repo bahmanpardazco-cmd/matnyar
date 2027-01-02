@@ -18,7 +18,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        if (state == null) handle(intent)
+        // Opened from the list of recent apps, Android hands over the old intent once more.
+        val again = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (state == null && !again) handle(intent)
         setContent {
             val look by app.settings.look.collectAsState()
             AppTheme(look) { Screens(app, wanted) }
