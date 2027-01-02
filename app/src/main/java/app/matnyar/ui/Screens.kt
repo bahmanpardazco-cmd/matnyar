@@ -36,7 +36,6 @@ import app.matnyar.App
 import app.matnyar.data.State
 import app.matnyar.work.RecordService
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 
@@ -44,9 +43,9 @@ private const val HOME = "home"
 private const val RECORD = "record"
 private const val SETTINGS = "settings"
 
-/** All screens, one on top of the other. [wanted] is a meeting that a notification or another app asks to open. */
+/** All screens, one on top of the other. */
 @Composable
-fun Screens(app: App, wanted: MutableStateFlow<String?>) {
+fun Screens(app: App) {
     // What is open, by name: a fixed screen or the number of a meeting. Survives a restart of the app.
     val stack = rememberSaveable(
         saver = listSaver<SnapshotStateList<String>, String>({ it.toList() }, { old ->
@@ -63,10 +62,10 @@ fun Screens(app: App, wanted: MutableStateFlow<String?>) {
     }
     BackHandler(stack.size > 1) { back() }
 
-    val asked by wanted.collectAsState()
+    val asked by app.wanted.collectAsState()
     LaunchedEffect(asked) {
         asked?.let { open(it) }
-        wanted.value = null
+        app.wanted.value = null
     }
     val recorded by RecordService.finished.collectAsState()
     LaunchedEffect(recorded) {

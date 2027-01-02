@@ -54,7 +54,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [35]
+        api: [24, 35]
         share: [0, 1, 2]
     steps:
       - uses: actions/checkout@v5
@@ -71,7 +71,7 @@ jobs:
           target: ${{ matrix.api == 24 && 'default' || 'google_apis' }}
           arch: x86_64
           profile: pixel_6
-          cores: 4
+          cores: ${{ matrix.api == 24 && 2 || 4 }} # with more, the old one never starts
           ram-size: 4096M
           disk-size: 6G
           enable-hw-keyboard: true
@@ -136,7 +136,7 @@ jobs:
              i=0; for f in Download/*.pdf; do [ -e "$f" ] && cp "$f" "app$((i++)).pdf"; done
              for f in *.pdf; do [ -e "$f" ] && pdftotext -layout "$f" && pdftoppm -r 70 -png "$f" "${f%.pdf}"; done
              p=shots/aFileBecomesTextAndMinutes
-             [ -e $p-3-part.png ] && montage $p-3-part.png $p-6-text.png $p-12-form.png $p-14-export.png -resize 400x -tile 4x -geometry +8+8 -background white -quality 88 readme.jpg
+             [ -e $p-3-part.png ] && montage $p-3-part.png $p-6-text.png $p-12-form.png $p-14-export.png -resize 400x -tile 4x -geometry +8+8 -background white -quality 88 readme.jpg || true
              for t in $(ls shots | sed 's/-.*//' | sort -u); do
                montage $(ls -v shots/$t-*.png) -resize 360x -tile 5x -geometry +6+6 -background '#888' -quality 82 "$t.jpg"
              done

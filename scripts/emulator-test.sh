@@ -14,8 +14,13 @@ if [ "$1" = 24 ]; then
 fi
 adb install -r apps/app-release.apk && adb install -r apps/e2e-debug.apk || exit 1
 adb shell mkdir -p /data/local/tmp/shots
+# A phone that has just started is busy with itself: errors of other apps must not cover ours.
+adb shell settings put global hide_error_dialogs 1
+adb shell am start -W -n app.matnyar/.MainActivity
+sleep 20
+adb shell screencap -p /data/local/tmp/shots/start-1-ready.png
 adb logcat -c
-timeout 1500 adb shell am instrument -w -e shardIndex "$2" -e numShards "$3" \
+timeout 1200 adb shell am instrument -w -e shardIndex "$2" -e numShards "$3" \
   app.matnyar.e2e/androidx.test.runner.AndroidJUnitRunner | tee "$out/tests-$2.txt"
 adb pull /data/local/tmp/shots "$out" > /dev/null
 adb pull /sdcard/Download "$out" > /dev/null

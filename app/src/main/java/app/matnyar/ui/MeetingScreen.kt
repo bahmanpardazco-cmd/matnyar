@@ -158,7 +158,6 @@ fun MeetingScreen(app: App, meeting: Meeting, back: () -> Unit) {
             }
         },
         bottomBar = { if (player.ready) PlayerBar(player) else if (player.failed) NoSound() },
-
     ) { inside ->
         if (tab == 0) TextTab(app, meeting, player, query, Modifier.padding(inside)) { popup = it }
         else MinutesTab(app, meeting, editor, player, Modifier.padding(inside)) { popup = Popup.Export(Content.MINUTES) }

@@ -119,5 +119,4 @@ class MinutesTest {
         val blocks = documentOf(meeting(lines("الف"), minutes), Content.MINUTES)
         assertEquals(listOf(Block.Heading("تصمیم‌ها"), Block.Entry("۱.", "خرید")), blocks.filter { it is Block.Heading || it is Block.Entry })
     }
-
 }

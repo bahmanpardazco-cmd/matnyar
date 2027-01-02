@@ -19,7 +19,6 @@ class Models(private val context: Context) {
         return file.path
     }
 
-
     private fun unpack(name: String, target: File) {
         folder.mkdirs()
         // Models of an earlier version of the app.

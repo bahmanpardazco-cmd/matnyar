@@ -3,7 +3,6 @@ package app.matnyar.speech
 import java.util.concurrent.CancellationException
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
-
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
