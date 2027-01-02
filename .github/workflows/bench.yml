@@ -1,39 +1,28 @@
 name: Model benchmark
 on: { push: { branches: [bench] } }
 permissions: { contents: write }
+env: { B: "https://github.com/k2-fsa/sherpa-onnx/releases/download" }
 jobs:
-  asr:
+  diar:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        data: [mixed, radio]
+        run: ["calls2 10", "video 10", "meeting 10", "long 10", "long 20"]
     steps:
       - uses: actions/checkout@v5
       - run: |
-          pip install -q sherpa-onnx numpy soundfile pyarrow huggingface_hub jiwer onnx onnxruntime
-          mkdir -p models/own models/int8 out
-          base=https://huggingface.co/Reza2kn/Shenava-Koochik-v1.0-sherpa-onnx/resolve/8ec923790853cc3e516cbca048dfb8a5b10592d5
-          curl -sfL -o model.onnx "$base/model.onnx"; curl -sfL -o models/own/tokens.txt "$base/tokens.txt"
-          curl -sfL https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-ctc-fa-shenava-koochik-v1.0-non-streaming-int8-2026-06-26.tar.bz2 | tar xj -C models/int8
-          {
-            python -c "
-          import glob, onnx, time
-          from onnxruntime.quantization import QuantType, quantize_dynamic
-          t = time.time(); quantize_dynamic('model.onnx', 'models/own/model.int8.onnx', weight_type=QuantType.QUInt8); print('quantized in', round(time.time() - t), 's')
-          for f in ['model.onnx', 'models/own/model.int8.onnx'] + glob.glob('models/int8/**/*.onnx', recursive=True):
-              m = onnx.load(f, load_external_data=False); print(f, {p.key: p.value for p in m.metadata_props}, len(m.graph.node), 'nodes')
-          "
-            pip list 2>/dev/null | grep -i onnx
-            find . -name '*.onnx' -exec ls -la {} +; find . -name tokens.txt -exec sha256sum {} +
-            python bench/asr.py ${{ matrix.data }} clip:plain:own clip:plain:int8 clip:q20:own
-          } 2>&1 | tee out/own-${{ matrix.data }}.txt
+          pip install -q sherpa-onnx numpy soundfile pyarrow huggingface_hub scipy
+          mkdir -p models/seg models/emb out
+          curl -sfL "$B/speaker-segmentation-models/sherpa-onnx-pyannote-segmentation-3-0.tar.bz2" | tar xj -C models/seg
+          curl -sfL -o "models/emb/wespeaker_en_voxceleb_CAM++_LM.onnx" "$B/speaker-recongition-models/wespeaker_en_voxceleb_CAM++_LM.onnx"
+          set -- ${{ matrix.run }}; python bench/diar3.py "$1" "$2" 2>&1 | tee out/join-${{ strategy.job-index }}.txt
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: "own-${{ matrix.data }}", path: out }
+        with: { name: "join-${{ strategy.job-index }}", path: out }
   report:
-    needs: [asr]
+    needs: [diar]
     if: always()
     runs-on: ubuntu-latest
     steps:

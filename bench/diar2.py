@@ -94,4 +94,4 @@ def main():
             for limit in (0.3, 0.4, 0.5, 0.6, 0.7):
                 report(f"two steps {first} {limit} least {least}", [join(g, limit, None, least) for g in all_], t)
             report(f"two steps {first} known least {least}", [join(g, 0, m, least) for g, m in zip(all_, main_)], t)
-main()
+if __name__ == "__main__": main()
