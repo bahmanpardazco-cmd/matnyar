@@ -109,8 +109,15 @@ class MinutesTest {
     }
 
     @Test fun plainTextLeavesOutEmptyEntries() {
-        val text = fromReply(REPLY, lines("الف", "ب")).plainText()
+        val text = fromReply(REPLY, lines("الف", "ب")).with(Section.OPEN, listOf(Item(" "))).plainText()
         assertTrue(text.contains("۱. تماس، مسئول: سارا، مهلت: شنبه"))
-        assertFalse(text.contains("مکان"))
+        assertFalse(text.contains("مکان") || text.contains("موارد باز"))
     }
+
+    @Test fun emptyEntriesAreNotPrinted() {
+        val minutes = Minutes().with(Section.DECISIONS, listOf(Item(""), Item("خرید"))).with(Section.TASKS, listOf(Item(" ")))
+        val blocks = documentOf(meeting(lines("الف"), minutes), Content.MINUTES)
+        assertEquals(listOf(Block.Heading("تصمیم‌ها"), Block.Entry("۱.", "خرید")), blocks.filter { it is Block.Heading || it is Block.Entry })
+    }
+
 }

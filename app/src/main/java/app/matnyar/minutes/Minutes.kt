@@ -41,6 +41,7 @@ data class Minutes(
 ) {
     operator fun get(field: Field) = fields[field].orEmpty()
     operator fun get(section: Section) = items[section].orEmpty()
+    fun filled(section: Section) = get(section).filter { (it.text + it.who + it.due).isNotBlank() }
     fun with(field: Field, text: String) = copy(fields = fields + (field to text))
     fun with(section: Section, list: List<Item>) = copy(items = items + (section to list))
     fun names(field: Field) = get(field).split(Regex("[،,؛;\\n]")).map { it.trim() }.filter { it.isNotEmpty() }

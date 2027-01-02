@@ -13,6 +13,11 @@ class TextTest {
         assertEquals("۰۱:۰۰:۰۰", clock(3600f))
     }
 
+    @Test fun latinNamesDoNotMixUpTheLine() {
+        assertEquals("\u200fRecording 8\u200f، ۱۲ دی", "Recording 8".inText() + "، ۱۲ دی")
+        assertEquals("جلسهٔ ۸", "جلسهٔ ۸".inText())
+    }
+
     @Test fun joinsWordParts() {
         assertEquals("می\u200cشود", tidied("می شود"))
         assertEquals("کتاب\u200cها را نمی\u200cخواهم", tidied("کتاب ها را نمی خواهم"))

@@ -134,7 +134,8 @@ private class Pages(private val pdf: PdfDocument, private val regular: Typeface,
         var right = WIDTH - MARGIN // the first column is the rightmost
         cells(table, row).forEachIndexed { c, cell ->
             val left = right - INNER * table.widths[c] / table.widths.sum()
-            if (c in table.labels || table.header && row === table.rows.first()) page.canvas.drawRect(left, y, right, y + height, shade)
+            val label = c in table.labels || table.header && row === table.rows.first()
+            if (label && row[c].isNotEmpty()) page.canvas.drawRect(left, y, right, y + height, shade)
             page.canvas.drawRect(left, y, right, y + height, stroke)
             at(left + PADDING, y + (height - cell.height) / 2) { cell.draw(page.canvas) }
             right = left

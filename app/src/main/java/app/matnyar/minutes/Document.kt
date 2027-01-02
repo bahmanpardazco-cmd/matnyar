@@ -4,6 +4,7 @@ import app.matnyar.data.Meeting
 import app.matnyar.text.clock
 import app.matnyar.text.day
 import app.matnyar.text.fa
+import app.matnyar.text.inText
 
 /** What goes on the page, the same for Word, PDF and plain text. */
 sealed interface Block {
@@ -34,9 +35,9 @@ fun documentOf(meeting: Meeting, content: Content): List<Block> = buildList {
     if (content == Content.BOTH) add(Block.NewPage)
     if (content != Content.MINUTES) {
         add(Block.Title("متن گفت‌وگو"))
-        add(Block.Text("${meeting.title}، ${day(meeting.created)}"))
+        add(Block.Text("${meeting.title.inText()}، ${day(meeting.created)}"))
         for (line in meeting.lines) {
-            val speaker = if (line.speaker > 0) meeting.nameOf(line.speaker) + ": " else ""
+            val speaker = if (line.speaker > 0) meeting.nameOf(line.speaker).inText() + ": " else ""
             add(Block.Entry(clock(line.start), speaker + line.text))
         }
     }
@@ -62,7 +63,7 @@ private fun formOf(meeting: Meeting): List<Block> = buildList {
         add(Block.Text(m[Field.SUMMARY]))
     }
     for (section in Section.entries) {
-        val items = m[section]
+        val items = m.filled(section)
         if (items.isEmpty()) continue
         add(Block.Heading(section.title))
         if (section == Section.TASKS) {
@@ -102,11 +103,12 @@ fun Minutes.plainText(): String = buildList {
     add("صورت‌جلسه")
     for (field in Field.entries - Field.NEXT) if (get(field).isNotBlank()) add("${field.label}: ${get(field)}")
     for (section in Section.entries) {
-        if (get(section).isEmpty()) continue
+        val items = filled(section)
+        if (items.isEmpty()) continue
         add("")
         add("${section.title}:")
-        get(section).forEachIndexed { i, item ->
-            val who = if (item.who.isBlank()) "" else "، مسئول: ${item.who}"
+        items.forEachIndexed { i, item ->
+            val who = if (item.who.isBlank()) "" else "، مسئول: ${item.who.inText()}"
             val due = if (item.due.isBlank()) "" else "، مهلت: ${item.due}"
             add("${i + 1}. ".fa() + item.text + who + due)
         }

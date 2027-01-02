@@ -17,6 +17,12 @@ fun clock(seconds: Float): String {
 fun String.searchable(): String =
     replace('ي', 'ی').replace('ك', 'ک').replace('\u200c', ' ').replace(Regex("\\s+"), " ").trim().lowercase()
 
+/**
+ * A name inside a Persian text. Latin letters pull the punctuation and digits around them to their side;
+ * marks that cannot be seen keep everything in its place.
+ */
+fun String.inText(): String = if (any { it.isLetter() && it < '\u0590' }) "\u200f$this\u200f" else this
+
 private const val HALF_SPACE = '\u200c'
 private const val MARKS = "،؛.؟!:"
 private const val NOT_JOINING = "اآأدذرزژو" // letters that never connect to the next one

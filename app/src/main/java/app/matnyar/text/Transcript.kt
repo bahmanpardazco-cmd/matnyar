@@ -131,5 +131,5 @@ fun Line.edited(text: String): Line? = retime(words, text).takeIf { it.isNotEmpt
 
 /** The whole transcript as plain text, one line per paragraph. */
 fun Meeting.plainText(): String = lines.joinToString("\n") { line ->
-    clock(line.start) + "  " + (if (line.speaker > 0) nameOf(line.speaker) + ": " else "") + line.text
+    clock(line.start) + "  " + (if (line.speaker > 0) nameOf(line.speaker).inText() + ": " else "") + line.text
 }

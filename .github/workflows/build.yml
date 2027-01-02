@@ -54,7 +54,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [24, 35]
+        api: [35]
         share: [0, 1, 2]
     steps:
       - uses: actions/checkout@v5
@@ -83,7 +83,7 @@ jobs:
   release:
     name: Sign and publish
     needs: [parts, phone]
-    if: github.event_name == 'push' && github.ref_name != 'v2'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/beta'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

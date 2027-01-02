@@ -50,7 +50,7 @@ private fun tableOf(table: Block.Table): String {
             (if (head) "<w:tblHeader/>" else "") + "</w:trPr>"
         "<w:tr>$properties" + cells.mapIndexed { c, text ->
             val label = head || c in table.labels
-            val shade = if (label) "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"EEF4F2\"/>" else ""
+            val shade = if (label && text.isNotEmpty()) "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"EEF4F2\"/>" else ""
             "<w:tc><w:tcPr><w:tcW w:w=\"${widths[c]}\" w:type=\"dxa\"/>$shade<w:vAlign w:val=\"center\"/></w:tcPr>" +
                 "${paragraph(text, "Cell", bold = label)}</w:tc>"
         }.joinToString("") + "</w:tr>"
