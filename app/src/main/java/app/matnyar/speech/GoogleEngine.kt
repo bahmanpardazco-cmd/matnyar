@@ -1,4 +1,4 @@
-package app.matnyar
+package app.matnyar.speech
 
 import android.content.Context
 import android.content.Intent

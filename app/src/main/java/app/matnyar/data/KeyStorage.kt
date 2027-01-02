@@ -1,4 +1,4 @@
-package app.matnyar
+package app.matnyar.data
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec

@@ -1,0 +1,29 @@
+package app.matnyar
+
+import android.app.Application
+import app.matnyar.data.KeyStorage
+import app.matnyar.data.Library
+import app.matnyar.data.Settings
+import app.matnyar.speech.Models
+import app.matnyar.text.CorrectionStore
+import app.matnyar.work.Notices
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+
+/** Everything that lives as long as the app and is shared by its screens and background work. */
+class App : Application() {
+    val library by lazy { Library(File(filesDir, "meetings").apply { mkdirs() }) }
+    val settings by lazy { Settings(this) }
+    val keys by lazy { KeyStorage(this) }
+    val corrections by lazy { CorrectionStore(this) }
+    val models by lazy { Models(this) }
+    val notices by lazy { Notices(this) }
+
+    /** For short work that must not end with the screen that started it. */
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** Whether the user is looking at the app right now. */
+    @Volatile var visible = false
+}
