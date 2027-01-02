@@ -5,36 +5,35 @@ env: { B: https://github.com/k2-fsa/sherpa-onnx/releases/download }
 jobs:
   asr:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         data: [mixed, radio]
         set:
-          - "clip:plain:int8 clip:plain:fp32 clip:agc:int8 clip:flat:int8"
-          - "clip:q20:int8 clip:q30:int8 clip:q20agc:int8 clip:q20flat:int8 clip:q30agc:int8 clip:q30flat:int8"
-          - "long:20:0:0:no long:30:0:0:no long:20:1:0:no long:28:1:0:no long:15:1:0:no"
-          - "long:20:1:-20:no long:20:1:-20:agc long:20:1:-20:flat long:20:1:0:agc"
+          - "clip:agc30:int8 clip:q20agc30:int8 clip:aac:int8"
+          - "long:20:0:-20:no long:20:0:-20:agc long:20:0:-20:agc30 long:20:0:0:agc30"
     steps:
       - uses: actions/checkout@v5
       - run: |
           pip install -q sherpa-onnx numpy soundfile pyarrow huggingface_hub jiwer
+          which ffmpeg || { sudo apt-get update -qq; sudo apt-get install -qq ffmpeg > /dev/null; }
           m=sherpa-onnx-nemo-ctc-fa-shenava-koochik-v1.0-non-streaming
-          mkdir -p models/int8 models/fp32 out
+          mkdir -p models/int8 out
           curl -sfL "$B/asr-models/$m-int8-2026-06-26.tar.bz2" | tar xj -C models/int8
-          case "${{ matrix.set }}" in *fp32*) curl -sfL "$B/asr-models/$m-2026-06-26.tar.bz2" | tar xj -C models/fp32;; esac
+          ls -la $(find models -type f) | tee out/size-asr.txt; for f in $(find models -name '*.onnx'); do echo "$(gzip -9c $f | wc -c) $f gzip"; echo "$(xz -T0 -6c $f | wc -c) $f xz"; done | tee -a out/size-asr.txt
           python bench/asr.py ${{ matrix.data }} ${{ matrix.set }} 2>&1 | tee out/asr-${{ matrix.data }}-${{ strategy.job-index }}.txt
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "asr-${{ strategy.job-index }}", path: out }
   diar:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        data: [calls2, video, meeting]
-        emb: [wespeaker_en_voxceleb_resnet34_LM, "wespeaker_en_voxceleb_CAM++_LM", 3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced, 3dspeaker_speech_eres2net_base_200k_sv_zh-cn_16k-common]
+        emb: ["wespeaker_en_voxceleb_CAM++_LM", wespeaker_en_voxceleb_resnet34_LM]
+        run: ["calls2 0.5 20", "video 0.5 20", "meeting 0.5 20", "meeting 0.25 20", "long 0.5 10", "long 0.5 20"]
     steps:
       - uses: actions/checkout@v5
       - run: |
@@ -42,7 +41,8 @@ jobs:
           mkdir -p models/seg models/emb out
           curl -sfL "$B/speaker-segmentation-models/sherpa-onnx-pyannote-segmentation-3-0.tar.bz2" | tar xj -C models/seg
           curl -sfL -o "models/emb/${{ matrix.emb }}.onnx" "$B/speaker-recongition-models/${{ matrix.emb }}.onnx"
-          python bench/diar.py ${{ matrix.data }} "${{ matrix.emb }}" 0.5 known 0.5 0.6 0.7 0.8 0.9 1.0 2>&1 | tee out/diar-${{ strategy.job-index }}.txt
+          for f in $(find models -name '*.onnx'); do echo "$(wc -c < "$f") $(gzip -9c "$f" | wc -c) $f"; done | tee out/size-diar-${{ strategy.job-index }}.txt
+          set -- ${{ matrix.run }}; python bench/diar2.py "$1" "${{ matrix.emb }}" "$2" "$3" 2>&1 | tee out/diar-${{ strategy.job-index }}.txt
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "diar-${{ strategy.job-index }}", path: out }

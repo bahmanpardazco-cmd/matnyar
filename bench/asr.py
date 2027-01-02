@@ -1,5 +1,5 @@
 """WER of the offline model under recording conditions and cutting strategies. Usage: asr.py DATASET CONFIG..."""
-import glob, io, random, re, sys, time
+import glob, io, random, re, subprocess, sys, time
 import jiwer, numpy as np, pyarrow.parquet as pq, sherpa_onnx, soundfile as sf
 from huggingface_hub import snapshot_download
 
@@ -42,6 +42,10 @@ def flat(x, target=0.1, most=30.0):  # one gain for the whole piece, from its lo
     f = x[:len(x) // 1600 * 1600].reshape(-1, 1600) if len(x) >= 1600 else x[None]
     return np.clip(x * np.clip(target / (np.percentile(np.sqrt((f ** 2).mean(1)), 90) + 1e-5), 1, most), -1, 1)
 
+def aac(x):  # as sent to the online service
+    sf.write("t.wav", x, SR); subprocess.run("ffmpeg -v error -y -i t.wav -c:a aac -b:a 48k t.m4a; ffmpeg -v error -y -i t.m4a -ar 16000 t2.wav", shell=True, check=True)
+    return sf.read("t2.wav", dtype="float32")[0]
+
 def cuts(x, most, search=5):
     out, at = [0], 0
     while len(x) - at > most * SR:
@@ -79,7 +83,8 @@ def main():
             _, how, kind = cfg.split(":")
             f = {"plain": lambda x: x, "q20": lambda x: quiet(x, -20), "q30": lambda x: quiet(x, -30), "agc": agc, "flat": flat,
                  "q20agc": lambda x: agc(quiet(x, -20)), "q20flat": lambda x: flat(quiet(x, -20)),
-                 "q30agc": lambda x: agc(quiet(x, -30), most=30), "q30flat": lambda x: flat(quiet(x, -30))}[how]
+                 "q30agc": lambda x: agc(quiet(x, -30), most=30), "q30flat": lambda x: flat(quiet(x, -30)),
+                 "agc30": lambda x: agc(x, most=30), "q20agc30": lambda x: agc(quiet(x, -20), most=30), "aac": aac}[how]
             res = decode([f(x) for x, _ in data], kind)
             score([t for _, t in data], [r.text for r in res], cfg, time.time() - t, sum(len(x) for x, _ in data) / SR)
             if how == "plain":
@@ -93,6 +98,7 @@ def main():
                 secs += len(x) / SR
                 if how == "agc": x = agc(x)
                 if how == "flat": x = flat(x)
+                if how == "agc30": x = agc(x, most=30)
                 c = cuts(x, most); words = []
                 spans = [(max(0, int(a - ctx * SR)), min(len(x), int(b + ctx * SR))) for a, b in zip(c, c[1:])]
                 for (a, b), (s, e), r in zip(zip(c, c[1:]), spans, decode([x[s:e] for s, e in spans])):

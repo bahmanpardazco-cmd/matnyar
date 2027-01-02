@@ -59,4 +59,4 @@ def main():
             found.append(len({h[2] for h in hyp})); e, r, m, f = der(segs, hyp, int(len(x) / SR * STEP) + 1)
             err += e; ref += r; miss += m; fa += f
         print(f"RESULT {name:8} {emb[:44]:44} shift {ratio:<4} limit {th:5} DER {100 * err / ref:6.2f} (miss {100 * miss / ref:5.2f} extra {100 * fa / ref:5.2f})  exact count {sum(a == b for a, b in zip(found, true))}/{len(true)} found {found} speed {(time.time() - t) / total:.3f}", flush=True)
-main()
+if __name__ == "__main__": main()
