@@ -1,7 +1,6 @@
 name: Model benchmark
 on: { push: { branches: [bench] } }
 permissions: { contents: write }
-env: { B: https://github.com/k2-fsa/sherpa-onnx/releases/download }
 jobs:
   asr:
     runs-on: ubuntu-latest
@@ -10,44 +9,31 @@ jobs:
       fail-fast: false
       matrix:
         data: [mixed, radio]
-        set:
-          - "clip:agc30:int8 clip:q20agc30:int8 clip:aac:int8"
-          - "long:20:0:-20:no long:20:0:-20:agc long:20:0:-20:agc30 long:20:0:0:agc30"
     steps:
       - uses: actions/checkout@v5
       - run: |
-          pip install -q sherpa-onnx numpy soundfile pyarrow huggingface_hub jiwer
-          which ffmpeg || { sudo apt-get update -qq; sudo apt-get install -qq ffmpeg > /dev/null; }
-          m=sherpa-onnx-nemo-ctc-fa-shenava-koochik-v1.0-non-streaming
-          mkdir -p models/int8 out
-          curl -sfL "$B/asr-models/$m-int8-2026-06-26.tar.bz2" | tar xj -C models/int8
-          ls -la $(find models -type f) | tee out/size-asr.txt; for f in $(find models -name '*.onnx'); do echo "$(gzip -9c $f | wc -c) $f gzip"; echo "$(xz -T0 -6c $f | wc -c) $f xz"; done | tee -a out/size-asr.txt
-          python bench/asr.py ${{ matrix.data }} ${{ matrix.set }} 2>&1 | tee out/asr-${{ matrix.data }}-${{ strategy.job-index }}.txt
+          pip install -q sherpa-onnx numpy soundfile pyarrow huggingface_hub jiwer onnx onnxruntime
+          mkdir -p models/own models/int8 out
+          base=https://huggingface.co/Reza2kn/Shenava-Koochik-v1.0-sherpa-onnx/resolve/8ec923790853cc3e516cbca048dfb8a5b10592d5
+          curl -sfL -o model.onnx "$base/model.onnx"; curl -sfL -o models/own/tokens.txt "$base/tokens.txt"
+          curl -sfL https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-ctc-fa-shenava-koochik-v1.0-non-streaming-int8-2026-06-26.tar.bz2 | tar xj -C models/int8
+          {
+            python -c "
+          import glob, onnx, time
+          from onnxruntime.quantization import QuantType, quantize_dynamic
+          t = time.time(); quantize_dynamic('model.onnx', 'models/own/model.int8.onnx', weight_type=QuantType.QUInt8); print('quantized in', round(time.time() - t), 's')
+          for f in ['model.onnx', 'models/own/model.int8.onnx'] + glob.glob('models/int8/**/*.onnx', recursive=True):
+              m = onnx.load(f, load_external_data=False); print(f, {p.key: p.value for p in m.metadata_props}, len(m.graph.node), 'nodes')
+          "
+            pip list 2>/dev/null | grep -i onnx
+            find . -name '*.onnx' -exec ls -la {} +; find . -name tokens.txt -exec sha256sum {} +
+            python bench/asr.py ${{ matrix.data }} clip:plain:own clip:plain:int8 clip:q20:own
+          } 2>&1 | tee out/own-${{ matrix.data }}.txt
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: "asr-${{ strategy.job-index }}", path: out }
-  diar:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        emb: ["wespeaker_en_voxceleb_CAM++_LM", wespeaker_en_voxceleb_resnet34_LM]
-        run: ["calls2 0.5 20", "video 0.5 20", "meeting 0.5 20", "meeting 0.25 20", "long 0.5 10", "long 0.5 20"]
-    steps:
-      - uses: actions/checkout@v5
-      - run: |
-          pip install -q sherpa-onnx numpy soundfile pyarrow huggingface_hub scipy
-          mkdir -p models/seg models/emb out
-          curl -sfL "$B/speaker-segmentation-models/sherpa-onnx-pyannote-segmentation-3-0.tar.bz2" | tar xj -C models/seg
-          curl -sfL -o "models/emb/${{ matrix.emb }}.onnx" "$B/speaker-recongition-models/${{ matrix.emb }}.onnx"
-          for f in $(find models -name '*.onnx'); do echo "$(wc -c < "$f") $(gzip -9c "$f" | wc -c) $f"; done | tee out/size-diar-${{ strategy.job-index }}.txt
-          set -- ${{ matrix.run }}; python bench/diar2.py "$1" "${{ matrix.emb }}" "$2" "$3" 2>&1 | tee out/diar-${{ strategy.job-index }}.txt
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: "diar-${{ strategy.job-index }}", path: out }
+        with: { name: "own-${{ matrix.data }}", path: out }
   report:
-    needs: [asr, diar]
+    needs: [asr]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -56,4 +42,4 @@ jobs:
         with: { path: out, merge-multiple: true }
       - run: |
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
-          git checkout --orphan ci-report && git rm -rfq . ; git add -f out && git commit -qm "Benchmark results" && git push -qf origin ci-report
+          git checkout --orphan ci-report-2 && git rm -rfq . ; git add -f out && git commit -qm "Benchmark results" && git push -qf origin ci-report-2
