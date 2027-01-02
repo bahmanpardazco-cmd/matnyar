@@ -33,7 +33,12 @@ enum class Section(val title: String, val one: String) {
 /** One item; [at] is the second of the recording it was said at, negative when unknown. */
 data class Item(val text: String, val at: Float = -1f, val who: String = "", val due: String = "")
 
-data class Minutes(val fields: Map<Field, String> = emptyMap(), val items: Map<Section, List<Item>> = emptyMap()) {
+/** [unchecked] as long as the user has not confirmed what the language model wrote. */
+data class Minutes(
+    val fields: Map<Field, String> = emptyMap(),
+    val items: Map<Section, List<Item>> = emptyMap(),
+    val unchecked: Boolean = false,
+) {
     operator fun get(field: Field) = fields[field].orEmpty()
     operator fun get(section: Section) = items[section].orEmpty()
     fun with(field: Field, text: String) = copy(fields = fields + (field to text))
@@ -51,7 +56,7 @@ fun formFor(meeting: Meeting) = Minutes(
 )
 
 fun Minutes.toJson(): JSONObject {
-    val json = JSONObject()
+    val json = JSONObject().put("unchecked", unchecked)
     for ((field, text) in fields) json.put(field.name, text)
     for ((section, list) in items) {
         json.put(
@@ -75,4 +80,5 @@ fun minutesFrom(json: JSONObject) = Minutes(
             Item(i.getString("text"), i.optDouble("at", -1.0).toFloat(), i.optString("who"), i.optString("due"))
         }
     },
+    json.optBoolean("unchecked"),
 )

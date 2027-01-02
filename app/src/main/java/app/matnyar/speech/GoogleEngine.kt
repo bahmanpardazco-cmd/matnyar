@@ -11,7 +11,11 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import androidx.annotation.RequiresApi
+import app.matnyar.audio.SAMPLE_RATE
+import app.matnyar.data.Word
 import java.io.IOException
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
@@ -24,12 +28,15 @@ import kotlin.concurrent.thread
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 class GoogleEngine(private val context: Context) : Engine {
     override val maxSeconds = 30
+    override val timed = false
     private val main = Handler(Looper.getMainLooper())
 
-    override fun transcribe(samples: ShortArray): String {
+    override fun recognize(samples: ShortArray): List<Word> = spread(listen(samples), samples.size.toFloat() / SAMPLE_RATE)
+
+    private fun listen(samples: ShortArray): String {
         // Trailing silence makes even short audio larger than the pipe's buffer.
-        val padded = samples.copyOf(maxOf(samples.size, MIN_SECONDS * SAMPLE_RATE))
-        val bytes = toWav(padded).copyOfRange(44, 44 + padded.size * 2)
+        val bytes = ByteArray(maxOf(samples.size, MIN_SECONDS * SAMPLE_RATE) * 2)
+        ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().put(samples)
         val (readEnd, writeEnd) = ParcelFileDescriptor.createPipe()
         val session = Session()
         var recognizer: SpeechRecognizer? = null // only touched on the main thread

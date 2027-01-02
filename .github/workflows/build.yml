@@ -1,47 +1,95 @@
 name: Build APK
 on:
   push:
+    branches: [main, v2]
   workflow_dispatch:
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 permissions:
-  contents: write # publishes the release
+  contents: read
 jobs:
-  build:
+  test:
+    name: Check the code
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - name: Restore the signing key
-        env:
-          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/prepare
+      - name: Make the test recordings
+        run: bash scripts/test-recordings.sh
+      - name: Test the parts and build for the emulator
         run: |
-          [ -n "$SIGNING_KEY" ] || { echo "::error::The SIGNING_KEY secret is missing"; exit 1; }
-          echo "$SIGNING_KEY" | base64 -d > "$RUNNER_TEMP/signing.p12"
-          echo "SIGNING_KEY_FILE=$RUNNER_TEMP/signing.p12" >> "$GITHUB_ENV"
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: "8.9" }
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - name: Fetch library and models
-        run: bash scripts/fetch-deps.sh
-      - name: Check the models
+          set -o pipefail
+          mkdir -p seen
+          gradle :app:testReleaseUnitTest :app:assembleRelease :e2e:assembleDebug -Pabis=x86_64 --continue 2>&1 | tee seen/build.txt
+      - name: Collect the apps
         run: |
-          pip install -q sherpa-onnx numpy
-          python scripts/smoke_test.py
-      - name: Test and build
-        run: gradle testDebugUnitTest assembleDebug --no-daemon
-      - name: Check the signature
-        run: | # an APK with another key would not install over earlier versions
-          "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" verify --print-certs \
-            app/build/outputs/apk/debug/app-debug.apk | tee /dev/stderr \
-            | grep -q cb8b03ef24ec179e68431d00a4bfa45d81b62bcb866a086f38f3811e97654df3
-      - name: Publish the release
-        if: github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: v1.0.${{ github.run_number }}
+          mkdir apps
+          cp app/build/outputs/apk/release/app-release.apk e2e/build/outputs/apk/debug/e2e-debug.apk apps
+      - if: always()
+        run: cp -r app/build/reports/tests/testReleaseUnitTest/classes seen/unit 2>/dev/null || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: seen-build, path: seen }
+      - uses: actions/upload-artifact@v4
+        with: { name: apps, path: apps, compression-level: 0 }
+  phone:
+    name: Use the app on Android (API ${{ matrix.api }})
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 24, image: default }
+          - { api: 35, image: google_apis }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { name: apps, path: apps }
+      - name: Let the emulator use the processor directly
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk soorat-jalase.apk
-          gh release create "$TAG" soorat-jalase.apk --target "$GITHUB_SHA" \
-            --title "اپ صورت جلسه $TAG" --notes "فایل soorat-jalase.apk را روی گوشی دانلود و نصب کنید."
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.image }}
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disk-size: 6G
+          enable-hw-keyboard: true
+          script: bash scripts/emulator-test.sh ${{ matrix.api }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "seen-${{ matrix.api }}", path: seen }
+  # Only while version 2 is being made: shows the results on a branch of their own.
+  report:
+    needs: [test, phone]
+    if: always() && github.ref == 'refs/heads/v2'
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { pattern: seen-*, path: seen, merge-multiple: true }
+      - run: |
+          sudo apt-get update -qq; sudo apt-get install -qq imagemagick poppler-utils libreoffice-writer-nogui > /dev/null
+          for d in seen/android-*; do
+            [ -d "$d" ] || continue
+            (cd "$d"; ls -la . shots Download > files.txt 2>&1
+             i=0; for f in Download/*.docx; do [ -e "$f" ] && cp "$f" "word$((i++)).docx" && soffice --headless --convert-to pdf "word$((i-1)).docx" > /dev/null; done
+             i=0; for f in Download/*.pdf; do [ -e "$f" ] && cp "$f" "app$((i++)).pdf"; done
+             for f in *.pdf; do [ -e "$f" ] && pdftotext -layout "$f" && pdftoppm -r 70 -png "$f" "${f%.pdf}"; done
+             for t in $(ls shots | sed 's/-.*//' | sort -u); do
+               montage $(ls -v shots/$t-*.png) -resize 360x -tile 5x -geometry +6+6 -background '#888' -quality 82 "$t.jpg"
+             done
+             gzip -9 log.txt; rm -rf shots Download)
+          done
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git checkout -q --orphan ci-report-v2; git rm -rfq .; git add -f seen; git commit -qm "Results of run ${{ github.run_number }}"; git push -qf origin ci-report-v2

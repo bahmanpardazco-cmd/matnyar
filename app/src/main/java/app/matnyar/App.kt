@@ -1,9 +1,11 @@
 package app.matnyar
 
 import android.app.Application
+import app.matnyar.data.Imports
 import app.matnyar.data.KeyStorage
 import app.matnyar.data.Library
 import app.matnyar.data.Settings
+import app.matnyar.data.Updates
 import app.matnyar.speech.Models
 import app.matnyar.text.CorrectionStore
 import app.matnyar.work.Notices
@@ -20,6 +22,8 @@ class App : Application() {
     val corrections by lazy { CorrectionStore(this) }
     val models by lazy { Models(this) }
     val notices by lazy { Notices(this) }
+    val imports by lazy { Imports(this, library, settings, scope) }
+    val update by lazy { Updates(settings, scope) }
 
     /** For short work that must not end with the screen that started it. */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

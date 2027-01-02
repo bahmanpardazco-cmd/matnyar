@@ -39,9 +39,11 @@ class Pcm(file: File) : Closeable {
     /** Where to end a piece that starts at [from] and may be [maxSeconds] long: at the end or a quiet moment. */
     fun cut(from: Long, to: Long, maxSeconds: Int): Long {
         val end = minOf(to, size)
-        if (end - from <= maxSeconds.toLong() * SAMPLE_RATE) return end
+        val limit = from + maxSeconds.toLong() * SAMPLE_RATE
+        if (end <= limit) return end
+        val window = read(maxOf(from, limit - SEARCH), limit)
         // At least one second per piece, so that a bad cut can never stall the work.
-        return from + maxOf(findCutPoint(read(from, from + maxSeconds * SAMPLE_RATE)), SAMPLE_RATE)
+        return maxOf(limit - window.size + findCutPoint(window), from + SAMPLE_RATE)
     }
 
     override fun close() = input.close()
@@ -68,18 +70,16 @@ class PcmWriter(file: File) : Sink, Closeable {
     override fun close() = output.close()
 }
 
+private const val SEARCH = 5 * SAMPLE_RATE // how much of the end of a piece is searched for a quiet moment
+
 /**
- * Picks where to end the current piece of audio. The next piece starts at the returned index,
- * so a cut in the middle of a word damages that word.
- *
- * @param window as many samples as the engine accepts at once
- * @return an index in 1..window.size
+ * The quietest moment of [window] as an index in 1..window.size. The next piece starts there,
+ * and a cut in the middle of a word would damage that word.
  */
 fun findCutPoint(window: ShortArray): Int {
     // Compare frames with each other: a fixed silence threshold fails on noisy recordings.
     val frame = SAMPLE_RATE / 5
-    val searchFrom = maxOf(0, window.size - 5 * SAMPLE_RATE)
-    val quietest = (searchFrom..window.size - frame step frame / 2).minByOrNull { start ->
+    val quietest = (0..window.size - frame step frame / 2).minByOrNull { start ->
         var sum = 0L
         for (i in start until start + frame) sum += abs(window[i].toInt())
         sum

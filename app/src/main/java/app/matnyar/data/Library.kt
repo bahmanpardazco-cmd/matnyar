@@ -29,6 +29,15 @@ class Library(private val root: File) {
     fun folder(id: String) = File(root, id).apply { mkdirs() }
     fun notes(id: String) = Notes(File(folder(id), "words.txt"))
 
+    /** Raw samples of the chosen part, kept so that stopped work can go on without reading the file again. */
+    fun samples(id: String, from: Float, to: Float) = File(folder(id), "$from-$to$SAMPLES")
+
+    /** Throws away everything that was kept for going on with stopped work. */
+    fun forget(id: String) {
+        notes(id).delete()
+        folder(id).listFiles()?.filter { SAMPLES in it.name }?.forEach { it.delete() }
+    }
+
     fun add(meeting: Meeting) = disk.execute {
         write(meeting)
         all.value = (listOf(meeting) + all.value.orEmpty()).sortedByDescending { it.created }
@@ -45,6 +54,11 @@ class Library(private val root: File) {
     fun delete(id: String) = disk.execute {
         all.value = all.value.orEmpty().filter { it.id != id }
         File(root, id).deleteRecursively()
+    }
+
+    /** Waits until the archive has been read and every change so far is made: not for the main thread. */
+    fun ready() {
+        disk.submit {}.get()
     }
 
     /** The meeting with every change made so far. Waits for the disk: not for the main thread. */
@@ -92,6 +106,7 @@ class Library(private val root: File) {
 
     companion object {
         const val RECORDING = "recording.aac"
+        private const val SAMPLES = ".pcm"
         private const val DATA = "meeting.json"
     }
 }

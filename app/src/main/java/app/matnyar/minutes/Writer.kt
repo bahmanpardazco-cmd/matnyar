@@ -137,5 +137,6 @@ fun fromReply(reply: String, lines: List<Line>): Minutes {
                 )
             }.filter { it.text.isNotEmpty() }
         },
+        unchecked = true,
     )
 }

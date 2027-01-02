@@ -1,64 +1,145 @@
-package app.matnyar
+package app.matnyar.speech
 
-import android.content.res.AssetManager
+import app.matnyar.audio.Pcm
+import app.matnyar.audio.SAMPLE_RATE
+import app.matnyar.data.Turn
+import app.matnyar.text.mergeTurns
 import com.k2fsa.sherpa.onnx.FastClusteringConfig
 import com.k2fsa.sherpa.onnx.OfflineSpeakerDiarization
 import com.k2fsa.sherpa.onnx.OfflineSpeakerDiarizationConfig
 import com.k2fsa.sherpa.onnx.OfflineSpeakerSegmentationModelConfig
 import com.k2fsa.sherpa.onnx.OfflineSpeakerSegmentationPyannoteModelConfig
+import com.k2fsa.sherpa.onnx.SpeakerEmbeddingExtractor
 import com.k2fsa.sherpa.onnx.SpeakerEmbeddingExtractorConfig
-import java.io.File
-import java.io.IOException
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
+import java.util.concurrent.CancellationException
+import kotlin.math.sqrt
 
-private const val MAX_MINUTES = 40 // the model needs the whole recording in memory
+// Measured on recordings of real meetings and conversations.
+private const val BLOCK = 10 * 60 // seconds heard at once; more needs more memory than small phones have
+private const val STEP = 0.5f // how far the listening window moves on, as a share of its length
+private const val CAREFUL = 0.7f // inside a block: rather one person twice than two people as one
+private const val SAME = 0.5f // voices closer to each other than this are one person
+private const val LEAST = 3f // seconds; whoever says less is given to the most similar voice
+private const val SAMPLE = 30 // seconds of speech that describe a voice
+private const val PIECE = 10 // seconds of one segment at most, so that one noisy segment is not everything
 
-/** Finds who speaks when, on the phone. [speakers] is null when the number is unknown. */
-fun findTurns(assets: AssetManager, pcm: File, speakers: Int?, onProgress: (Int) -> Unit): List<Turn> {
-    if (pcm.length() / 2 > MAX_MINUTES * 60L * SAMPLE_RATE) {
-        throw IOException("تفکیک گوینده برای فایل‌های تا $MAX_MINUTES دقیقه ممکن است؛ آن را خاموش کنید یا فایل را کوتاه‌تر کنید")
-    }
-    val threads = Runtime.getRuntime().availableProcessors().coerceIn(1, 4)
-    val diarization = OfflineSpeakerDiarization(
-        assets,
-        OfflineSpeakerDiarizationConfig(
+/** What one person says within a block, and the sound of the voice as a vector of length 1. */
+class Voice(val turns: List<Turn>, val sound: FloatArray) {
+    val seconds = turns.sumOf { (it.end - it.start).toDouble() }.toFloat()
+}
+
+/**
+ * Finds who speaks when, on the phone. A long recording is heard in blocks; afterwards the voices of
+ * all blocks are compared as a whole, which is far more reliable than comparing single sentences.
+ * [people] is null when their number is unknown.
+ */
+fun findTurns(models: Models, pcm: Pcm, people: Int?, onPercent: (Int) -> Unit): List<Turn> {
+    val embedding = SpeakerEmbeddingExtractorConfig(model = models.path(Models.VOICES), numThreads = THREADS)
+    val splitter = OfflineSpeakerDiarization(
+        config = OfflineSpeakerDiarizationConfig(
             segmentation = OfflineSpeakerSegmentationModelConfig(
-                pyannote = OfflineSpeakerSegmentationPyannoteModelConfig(model = "speakers/segmentation.onnx"),
-                numThreads = threads,
+                pyannote = OfflineSpeakerSegmentationPyannoteModelConfig(models.path(Models.SEGMENTATION), STEP),
+                numThreads = THREADS,
             ),
-            embedding = SpeakerEmbeddingExtractorConfig(model = "speakers/embedding.onnx", numThreads = threads),
-            // Lower thresholds split one person into several: 0.5 found 8 speakers in a real two-person talk.
-            clustering = FastClusteringConfig(numClusters = speakers ?: -1, threshold = 0.8f),
+            embedding = embedding,
+            clustering = FastClusteringConfig(threshold = CAREFUL),
         ),
     )
+    val extractor = SpeakerEmbeddingExtractor(config = embedding)
+    val voices = ArrayList<Voice>()
     try {
-        val segments = diarization.processWithCallback(readFloats(pcm), { done, total, _ ->
-            onProgress(done * 100 / maxOf(total, 1))
-            0
-        })
-        return mergeTurns(segments.map { Turn(it.start, it.end, it.speaker) })
+        var from = 0L
+        while (from < pcm.size) {
+            val to = if (pcm.size - from < BLOCK * SAMPLE_RATE * 5L / 4) pcm.size else pcm.cut(from, pcm.size, BLOCK)
+            val samples = pcm.readFloats(from, to)
+            var stop: CancellationException? = null
+            val segments = splitter.processWithCallback(samples, { done, total, _ ->
+                try {
+                    onPercent(((from + (to - from) * done / maxOf(total, 1)) * 100 / pcm.size).toInt())
+                } catch (e: CancellationException) {
+                    stop = e // it must not pass through the native code that is calling us
+                }
+                0
+            })
+            stop?.let { throw it }
+            val offset = from.toFloat() / SAMPLE_RATE
+            for (own in segments.groupBy { it.speaker }.values) {
+                val sound = soundOf(extractor, samples, own.map { it.start..it.end })
+                voices.add(Voice(own.map { Turn(it.start + offset, it.end + offset, 0) }, sound))
+            }
+            from = to
+        }
     } finally {
-        diarization.release()
+        splitter.release()
+        extractor.release()
+    }
+    return mergeTurns(
+        samePeople(voices, people).flatMapIndexed { person, own -> own.flatMap { it.turns }.map { it.copy(speaker = person) } },
+    )
+}
+
+/** Describes a voice by its longest segments. */
+private fun soundOf(extractor: SpeakerEmbeddingExtractor, samples: FloatArray, segments: List<ClosedFloatingPointRange<Float>>): FloatArray {
+    val pieces = ArrayList<FloatArray>()
+    for (s in segments.sortedByDescending { it.endInclusive - it.start }) {
+        if (pieces.sumOf { it.size } >= SAMPLE * SAMPLE_RATE) break
+        val from = (s.start * SAMPLE_RATE).toInt().coerceIn(0, samples.size)
+        val to = (minOf(s.endInclusive, s.start + PIECE) * SAMPLE_RATE).toInt().coerceIn(from, samples.size)
+        pieces.add(samples.copyOfRange(from, to))
+    }
+    val speech = FloatArray(maxOf(pieces.sumOf { it.size }, SAMPLE_RATE / 2)) // the model needs half a second
+    var at = 0
+    for (piece in pieces) {
+        piece.copyInto(speech, at)
+        at += piece.size
+    }
+    val stream = extractor.createStream()
+    try {
+        stream.acceptWaveform(speech, SAMPLE_RATE)
+        stream.inputFinished()
+        return extractor.compute(stream).also { v ->
+            val length = sqrt(dot(v, v))
+            for (i in v.indices) v[i] /= length
+        }
+    } finally {
+        stream.release()
     }
 }
 
-private fun readFloats(pcm: File): FloatArray {
-    val samples = FloatArray((pcm.length() / 2).toInt())
-    val bytes = ByteArray(1 shl 16)
-    pcm.inputStream().buffered(bytes.size).use { input ->
-        var i = 0
-        while (i < samples.size) {
-            val wanted = minOf(bytes.size, (samples.size - i) * 2)
-            var got = 0
-            while (got < wanted) {
-                val n = input.read(bytes, got, wanted - got)
-                if (n < 0) throw IOException("فایل موقت صدا ناقص است")
-                got += n
-            }
-            val shorts = ByteBuffer.wrap(bytes, 0, got).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
-            repeat(got / 2) { samples[i++] = shorts.get() / 32768f }
-        }
+/** Puts together the voices that belong to one person, most similar ones first. */
+fun samePeople(voices: List<Voice>, people: Int?): List<List<Voice>> {
+    class Person(val voices: MutableList<Voice>, val sound: FloatArray) {
+        fun distance(other: FloatArray) = 1 - dot(sound, other) / sqrt(dot(sound, sound) * dot(other, other))
     }
-    return samples
+    // A few words are too little to tell who it is; such voices only join the others at the end.
+    val bySpeech = voices.sortedByDescending { it.seconds }
+    val clear = bySpeech.takeWhile { it.seconds >= LEAST }.ifEmpty { bySpeech }
+    val sure = if (people != null && clear.size < people) bySpeech.take(people) else clear
+    val persons = sure.mapTo(ArrayList()) { v ->
+        val weight = minOf(v.seconds, SAMPLE.toFloat())
+        Person(mutableListOf(v), FloatArray(v.sound.size) { v.sound[it] * weight })
+    }
+    while (persons.size > (people ?: 1)) {
+        var best = Float.MAX_VALUE
+        var pair = 0 to 0
+        for (i in persons.indices) for (j in 0 until i) {
+            val distance = persons[i].distance(persons[j].sound)
+            if (distance < best) {
+                best = distance
+                pair = j to i
+            }
+        }
+        if (people == null && best > SAME) break
+        val (kept, other) = persons[pair.first] to persons.removeAt(pair.second)
+        kept.voices += other.voices
+        for (i in kept.sound.indices) kept.sound[i] += other.sound[i]
+    }
+    for (voice in bySpeech.drop(sure.size)) persons.minBy { it.distance(voice.sound) }.voices += voice
+    return persons.map { it.voices }
+}
+
+private fun dot(a: FloatArray, b: FloatArray): Float {
+    var sum = 0f
+    for (i in a.indices) sum += a[i] * b[i]
+    return sum
 }

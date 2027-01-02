@@ -16,13 +16,23 @@ import app.matnyar.data.State
 import app.matnyar.minutes.assistantOf
 import app.matnyar.minutes.writeMinutes
 import java.util.concurrent.CancellationException
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 
 /** What is being worked on right now. [left] is an estimate in seconds, null while unknown. */
-data class Progress(val id: String, val stage: Stage, val percent: Int = -1, val left: Int? = null, val lines: List<Line> = emptyList())
+data class Progress(
+    val id: String,
+    val stage: Stage,
+    val percent: Int = -1,
+    val left: Int? = null,
+    val lines: List<Line> = emptyList(),
+    /** The user has cancelled, but the current step cannot be broken off at once. */
+    val stopping: Boolean = false,
+)
 
 enum class Task { TRANSCRIBE, SPEAKERS, MINUTES }
 
@@ -133,7 +143,7 @@ class WorkService : Service() {
         val spent = (now - started) / 1000f
         val done = percent - startedAt
         val left = if (done >= 3 && spent > 3) (spent * (100 - percent) / done).toInt() else null
-        current.value = Progress(old.id, stage, percent, left, lines ?: old.lines)
+        current.value = Progress(old.id, stage, percent, left, lines ?: old.lines, old.id in cancelled)
         if (now - lastNotice > 1000) { // Android drops notices that come more often
             lastNotice = now
             app.notices.update(app.notices.working(title, current.value))
@@ -146,7 +156,7 @@ class WorkService : Service() {
         private val current = MutableStateFlow<Progress?>(null)
 
         /** Meetings whose work should stop, with the reason to show. */
-        private val cancelled = java.util.concurrent.ConcurrentHashMap<String, String>()
+        private val cancelled = ConcurrentHashMap<String, String>()
 
         val progress: StateFlow<Progress?> = current
 
@@ -159,8 +169,12 @@ class WorkService : Service() {
 
         /** Stops work on a meeting, whether it is running or still waiting. */
         fun cancel(app: App, id: String) {
-            if (current.value?.id == id) cancelled[id] = ""
-            else app.library.update(id) { if (busy) app.library.interrupted(this, "") else this }
+            if (current.value?.id == id) {
+                cancelled[id] = ""
+                current.update { it?.copy(stopping = it.id == id) }
+            } else {
+                app.library.update(id) { if (busy) app.library.interrupted(this, "") else this }
+            }
         }
 
         fun cancelIntent(context: Context, id: String): Intent =

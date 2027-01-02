@@ -2,8 +2,12 @@
 build/
 local.properties
 .idea/
+.kotlin/
 *.jks
 *.keystore
+*.p12
+# Fetched by scripts/fetch-deps.sh
 app/libs/
 app/src/main/assets/
-*.p12
+app/src/main/res/font/
+e2e/src/main/assets/

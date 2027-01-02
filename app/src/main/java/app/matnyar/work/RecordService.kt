@@ -130,6 +130,7 @@ class RecordService : Service() {
                         mode = app.settings.mode, split = app.settings.split,
                     ),
                 )
+                app.library.ready()
                 finished.value = id
             }
         } else {

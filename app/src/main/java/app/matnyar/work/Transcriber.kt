@@ -7,6 +7,7 @@ import app.matnyar.audio.Pcm
 import app.matnyar.audio.SAMPLE_RATE
 import app.matnyar.audio.WHOLE
 import app.matnyar.audio.decodeToPcm
+import app.matnyar.audio.lifted
 import app.matnyar.data.Line
 import app.matnyar.data.Meeting
 import app.matnyar.data.Mode
@@ -70,7 +71,7 @@ class Transcriber(private val app: App, private val check: () -> Unit, private v
                     if (cut.toFloat() / SAMPLE_RATE > heard) {
                         check()
                         val offset = meeting.from + from.toFloat() / SAMPLE_RATE
-                        val found = tidy(engine.recognize(pcm.read(from, cut)).map { Word(it.text, it.start + offset, it.end + offset) })
+                        val found = tidy(engine.recognize(lifted(pcm.read(from, cut))).map { Word(it.text, it.start + offset, it.end + offset) })
                         val right = retime(found, applyCorrections(found.joinToString(" ") { it.text }, corrections))
                         words += right
                         notes.add(right, cut.toFloat() / SAMPLE_RATE)
@@ -81,8 +82,7 @@ class Transcriber(private val app: App, private val check: () -> Unit, private v
             }
             toLines(words, turns ?: if (meeting.split) turnsOf(meeting, pcm) else emptyList())
         }
-        file.delete()
-        notes.delete()
+        app.library.forget(meeting.id)
         return lines
     }
 
@@ -90,7 +90,7 @@ class Transcriber(private val app: App, private val check: () -> Unit, private v
     fun splitAgain(meeting: Meeting): List<Line> {
         val file = samplesOf(meeting)
         val turns = Pcm(file).use { turnsOf(meeting, it) }
-        file.delete()
+        app.library.forget(meeting.id)
         return toLines(meeting.lines.flatMap { it.words }, turns)
     }
 
@@ -107,6 +107,7 @@ class Transcriber(private val app: App, private val check: () -> Unit, private v
 
     /** Who speaks when, in times of the original recording. */
     private fun turnsOf(meeting: Meeting, pcm: Pcm): List<Turn> {
+        release() // small phones have no room for all models at once
         reporter.report(Stage.SPEAKERS, 0, null)
         return findTurns(app.models, pcm, meeting.people.takeIf { it > 0 }) { percent ->
             check()
@@ -114,16 +115,14 @@ class Transcriber(private val app: App, private val check: () -> Unit, private v
         }.map { it.copy(start = it.start + meeting.from, end = it.end + meeting.from) }
     }
 
-    /** The chosen part as raw samples, kept in the cache until the work is finished. */
+    /** The chosen part as raw samples, kept until the work is finished. */
     private fun samplesOf(meeting: Meeting): File {
-        val part = if (meeting.from == 0f && meeting.to == 0f) WHOLE else
-            (meeting.from * 1_000_000).toLong()..(if (meeting.to > 0) (meeting.to * 1_000_000).toLong() else WHOLE.last)
-        val file = File(app.cacheDir, "${meeting.id}-${part.first / 1000}-${part.last / 1000}.pcm")
+        val file = app.library.samples(meeting.id, meeting.from, meeting.to)
         if (file.exists()) return file
-        app.cacheDir.listFiles { f -> f.name.startsWith(meeting.id) }?.forEach { it.delete() }
+        val part = (meeting.from * 1_000_000).toLong()..(if (meeting.to > 0) (meeting.to * 1_000_000).toLong() else WHOLE.last)
         val seconds = (if (meeting.to > 0) meeting.to else meeting.seconds) - meeting.from
         val needed = (seconds * SAMPLE_RATE * 2).toLong()
-        if (app.cacheDir.usableSpace < needed + 20_000_000) {
+        if (file.parentFile!!.usableSpace < needed + 20_000_000) {
             throw IOException("برای این کار حدود ${(needed / 1_000_000 + 20).toInt().fa()} مگابایت جای خالی لازم است.")
         }
         reporter.report(Stage.READ, 0, null)

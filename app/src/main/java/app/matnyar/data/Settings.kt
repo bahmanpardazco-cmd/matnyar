@@ -25,6 +25,11 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("split", true)
         set(value) = prefs.edit().putBoolean("split", value).apply()
 
+    /** Whether the app may ask GitHub for a newer version. */
+    var updates: Boolean
+        get() = prefs.getBoolean("updates", true)
+        set(value) = prefs.edit().putBoolean("updates", value).apply()
+
     var updateChecked: Long
         get() = prefs.getLong("updateChecked", 0)
         set(value) = prefs.edit().putLong("updateChecked", value).apply()

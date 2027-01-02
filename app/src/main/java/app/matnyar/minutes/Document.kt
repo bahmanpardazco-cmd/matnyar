@@ -26,8 +26,24 @@ sealed interface Block {
     data object NewPage : Block
 }
 
-/** The filled form as an official document, with the full transcript at the end if wanted. */
-fun documentOf(meeting: Meeting, transcript: Boolean): List<Block> = buildList {
+/** What a document holds. */
+enum class Content(val label: String) { MINUTES("صورت‌جلسه"), TRANSCRIPT("متن گفت‌وگو"), BOTH("هر دو") }
+
+fun documentOf(meeting: Meeting, content: Content): List<Block> = buildList {
+    if (content != Content.TRANSCRIPT) addAll(formOf(meeting))
+    if (content == Content.BOTH) add(Block.NewPage)
+    if (content != Content.MINUTES) {
+        add(Block.Title("متن گفت‌وگو"))
+        add(Block.Text("${meeting.title}، ${day(meeting.created)}"))
+        for (line in meeting.lines) {
+            val speaker = if (line.speaker > 0) meeting.nameOf(line.speaker) + ": " else ""
+            add(Block.Entry(clock(line.start), speaker + line.text))
+        }
+    }
+}
+
+/** The filled form as an official document with a place for signatures. */
+private fun formOf(meeting: Meeting): List<Block> = buildList {
     val m = meeting.minutes ?: formFor(meeting)
     add(Block.Title("صورت‌جلسه"))
     add(
@@ -78,15 +94,6 @@ fun documentOf(meeting: Meeting, transcript: Boolean): List<Block> = buildList {
                 rows = signers.chunked(2).map { pair -> listOf(pair[0], "", pair.getOrElse(1) { "" }, "") },
             ),
         )
-    }
-    if (transcript && meeting.lines.isNotEmpty()) {
-        add(Block.NewPage)
-        add(Block.Title("متن کامل گفت‌وگو"))
-        add(Block.Text("${meeting.title}، ${day(meeting.created)}"))
-        for (line in meeting.lines) {
-            val speaker = if (line.speaker > 0) meeting.nameOf(line.speaker) + ": " else ""
-            add(Block.Entry(clock(line.start), speaker + line.text))
-        }
     }
 }
 

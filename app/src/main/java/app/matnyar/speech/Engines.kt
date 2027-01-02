@@ -42,6 +42,18 @@ fun joinTokens(tokens: List<String>, times: List<Float>): List<Word> {
     return words.filter { it.text.isNotEmpty() }
 }
 
+/** Gives words without known times an equal pace over [seconds]. */
+fun spread(text: String, seconds: Float): List<Word> {
+    val words = text.split(Regex("\\s+")).filter { it.isNotEmpty() }
+    val letters = words.sumOf { it.length }
+    var said = 0
+    return words.map { word ->
+        val start = seconds * said / letters
+        said += word.length
+        Word(word, start, seconds * said / letters)
+    }
+}
+
 /** Runs the bundled Shenava model on the phone. */
 class OfflineEngine(models: Models) : Engine {
     override val maxSeconds = 20
