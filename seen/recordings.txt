@@ -1,0 +1,20 @@
+
+Running kernel seems to be up-to-date.
+
+Restarting services...
+
+Service restarts being deferred:
+ systemctl restart hosted-compute-agent.service
+
+No containers need to be restarted.
+
+No user sessions are running outdated binaries.
+
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+total 4024
+drwxr-xr-x 2 runner runner    4096 Jan  2 19:05 .
+drwxr-xr-x 5 runner runner    4096 Jan  2 19:05 ..
+-rw-r--r-- 1 runner runner   50000 Jan  2 19:05 broken.mp3
+-rw-r--r-- 1 runner runner 3434540 Jan  2 19:05 long.mp3
+-rw-r--r-- 1 runner runner  614124 Jan  2 19:05 talk.m4a
+-rw-r--r-- 1 runner runner    7354 Jan  2 19:05 voice.ogg

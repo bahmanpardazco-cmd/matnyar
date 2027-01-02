@@ -1,0 +1,134 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :e2e:preBuild UP-TO-DATE
+> Task :e2e:preDebugBuild UP-TO-DATE
+> Task :e2e:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :e2e:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:buildKotlinToolingMetadata
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:generateReleaseBuildConfig
+> Task :e2e:generateDebugResValues
+> Task :e2e:checkDebugAarMetadata
+> Task :e2e:mapDebugSourceSetPaths
+> Task :e2e:generateDebugResources
+> Task :e2e:packageDebugResources
+> Task :e2e:mergeDebugResources
+> Task :e2e:createDebugCompatibleScreenManifests
+> Task :e2e:extractDeepLinksDebug
+> Task :e2e:parseDebugLocalResources
+> Task :e2e:processDebugMainManifest
+> Task :e2e:processDebugManifest
+> Task :e2e:processDebugManifestForPackage
+> Task :e2e:javaPreCompileDebug
+> Task :e2e:mergeDebugShaders
+> Task :e2e:compileDebugShaders NO-SOURCE
+> Task :e2e:generateDebugAssets UP-TO-DATE
+> Task :e2e:mergeDebugAssets
+> Task :e2e:desugarDebugFileDependencies
+> Task :e2e:compressDebugAssets
+> Task :e2e:processDebugResources
+> Task :e2e:checkDebugDuplicateClasses
+> Task :app:generateReleaseResValues FROM-CACHE
+> Task :app:checkReleaseAarMetadata
+> Task :e2e:compileDebugKotlin
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:generateReleaseResources
+> Task :app:packageReleaseResources
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease FROM-CACHE
+> Task :app:parseReleaseLocalResources
+> Task :app:mergeReleaseResources
+> Task :app:processReleaseMainManifest
+> Task :app:processReleaseManifest
+> Task :app:javaPreCompileRelease FROM-CACHE
+> Task :app:preReleaseUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileReleaseUnitTest FROM-CACHE
+> Task :app:extractProguardFiles
+> Task :app:mergeReleaseJniLibFolders
+> Task :app:processReleaseManifestForPackage
+> Task :app:processReleaseResources
+> Task :app:mergeReleaseNativeLibs
+
+> Task :app:stripReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libonnxruntime.so, libsherpa-onnx-c-api.so, libsherpa-onnx-cxx-api.so, libsherpa-onnx-jni.so.
+
+> Task :app:checkReleaseDuplicateClasses
+> Task :e2e:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:mergeReleaseArtProfile
+> Task :e2e:dexBuilderDebug
+> Task :app:extractReleaseNativeSymbolTables
+> Task :e2e:mergeDebugGlobalSynthetics
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:mergeReleaseStartupProfile
+> Task :app:mergeReleaseShaders
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :e2e:processDebugJavaRes
+> Task :e2e:mergeExtDexDebug
+> Task :app:mergeReleaseAssets
+> Task :e2e:mergeDebugJavaResource
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:collectReleaseDependencies
+> Task :app:sdkReleaseDependencyData
+> Task :app:validateSigningRelease
+> Task :app:convertLinkedResourcesToProtoRelease
+> Task :app:writeReleaseAppMetadata
+> Task :e2e:mergeLibDexDebug
+> Task :app:writeReleaseSigningConfigVersions
+> Task :e2e:mergeDebugJniLibFolders
+> Task :e2e:mergeProjectDexDebug
+> Task :e2e:mergeDebugNativeLibs NO-SOURCE
+> Task :e2e:stripDebugDebugSymbols NO-SOURCE
+> Task :e2e:validateSigningDebug
+> Task :e2e:writeDebugAppMetadata
+> Task :e2e:writeDebugSigningConfigVersions
+> Task :e2e:packageDebug
+> Task :e2e:createDebugApkListingFileRedirect
+> Task :e2e:assembleDebug
+> Task :app:compressReleaseAssets
+> Task :app:compileReleaseKotlin
+> Task :app:compileReleaseJavaWithJavac
+> Task :app:processReleaseJavaRes
+> Task :app:bundleReleaseClassesToCompileJar
+> Task :app:bundleReleaseClassesToRuntimeJar
+> Task :app:generateReleaseLintVitalReportModel
+> Task :app:compileReleaseUnitTestKotlin
+> Task :app:compileReleaseUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processReleaseUnitTestJavaRes
+
+> Task :app:testReleaseUnitTest
+
+SpeakersTest > aNoiseDoesNotTakeThePlaceOfAPerson FAILED
+    java.lang.AssertionError at SpeakersTest.kt:43
+
+55 tests completed, 1 failed
+
+> Task :app:testReleaseUnitTest FAILED
+> Task :app:mergeReleaseGeneratedProguardFiles
+> Task :app:mergeReleaseJavaResource
+> Task :app:expandReleaseArtProfileWildcards
+> Task :app:lintVitalAnalyzeRelease
+> Task :app:minifyReleaseWithR8
+> Task :app:lintVitalReportRelease
+> Task :app:lintVitalRelease
+> Task :app:compileReleaseArtProfile
+> Task :app:shrinkReleaseRes
+> Task :app:convertShrunkResourcesToBinaryRelease
+> Task :app:optimizeReleaseResources
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798916725681.json
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:testReleaseUnitTest'.
+> There were failing tests. See the report at: file:///home/runner/work/matnyar/matnyar/app/build/reports/tests/testReleaseUnitTest/index.html
+
+* Try:
+> Run with --scan to get full insights.
+
+BUILD FAILED in 3m 39s
+90 actionable tasks: 86 executed, 4 from cache
